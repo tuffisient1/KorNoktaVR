@@ -57,6 +57,7 @@ namespace KorNokta.Surus
         {
             Ornek = this;
             if (GetComponent<TusRehberi>() == null) gameObject.AddComponent<TusRehberi>();   // gözlüksüz testte ekran rehberi
+            if (GetComponent<MasaustuBakis>() == null) gameObject.AddComponent<MasaustuBakis>(); // gözlüksüz testte fareyle bakış
         }
         void OnDestroy() { if (Ornek == this) Ornek = null; }
         void Start() => RolSec(baslangicRolu);
@@ -83,6 +84,8 @@ namespace KorNokta.Surus
         public void KoltugaHizala()
         {
             if (xrOrigin == null) return;
+            var bakis = GetComponent<MasaustuBakis>();
+            if (bakis != null && MasaustuBakis.Aktif) bakis.OneBak();
             var origin = xrOrigin.GetComponent<XROrigin>();
             var koltuk = Baglanti(AktifRol).koltuk;
             if (origin == null || origin.Camera == null || koltuk == null) return;

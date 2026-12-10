@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR;
 
 namespace KorNokta.Surus
 {
@@ -10,8 +11,9 @@ namespace KorNokta.Surus
     public class AracVignette : MonoBehaviour
     {
         public Renderer vignetteRenderer;
-        [Tooltip("Tam etkide görüş açıklığı (1 = kapalı, küçüldükçe daha karanlık)")] [Range(0.3f, 1f)] public float enKucukAciklik = 0.65f;
-        [Range(0f, 1f)] public float yumusaklik = 0.25f;
+        [Tooltip("Tam etkide görüş açıklığı (1 = kapalı, küçüldükçe daha karanlık)")] [Range(0.3f, 1f)] public float enKucukAciklik = 0.8f;
+        [Range(0f, 1f)] public float yumusaklik = 0.45f;
+        [Tooltip("Yalnızca gerçek VR gözlüğü takılıyken çalışsın (düz ekranda anlamsız ve rahatsız edici)")] public bool sadeceGozlukte = true;
         [Tooltip("Bu dönüş hızında (derece/sn) tam etki")] public float tamEtkiDonus = 35f;
         [Tooltip("Bu hız değişiminde (m/s²) tam etki")] public float tamEtkiIvme = 3f;
         [Tooltip("Açılma/kapanma hızı")] public float tepkiHizi = 3f;
@@ -27,6 +29,12 @@ namespace KorNokta.Surus
 
         void LateUpdate()
         {
+            if (sadeceGozlukte && (!XRSettings.isDeviceActive || KlavyeGirdisi.SimulatorAcik))
+            {
+                if (vignetteRenderer != null) vignetteRenderer.enabled = false;
+                etki = 0f;
+                return;
+            }
             var arac = RolYoneticisi.Ornek != null ? RolYoneticisi.Ornek.OyuncuAraci : null;
             float hedef = 0f;
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
