@@ -21,6 +21,10 @@ namespace KorNokta.Surus
         Quaternion simitIlk;
         float tekerDonme;
 
+        [Header("Geri vites ikazı")]
+        public bool geriIkazi = true;
+        AudioSource ikazSesi;
+
         protected override void Awake()
         {
             base.Awake();
@@ -32,6 +36,43 @@ namespace KorNokta.Surus
                 (t.name.StartsWith("Wheel_F") ? onTekerler : arkaTekerler).Add(t);
             }
             if (direksiyonSimidi != null) simitIlk = direksiyonSimidi.localRotation;
+
+            // geri giderken "bip bip" (ses dosyası gerektirmez)
+            ikazSesi = gameObject.AddComponent<AudioSource>();
+            ikazSesi.clip = BipSesi();
+            ikazSesi.loop = true;
+            ikazSesi.playOnAwake = false;
+            ikazSesi.spatialBlend = 1f;
+            ikazSesi.minDistance = 3f;
+            ikazSesi.maxDistance = 40f;
+            ikazSesi.volume = 0.5f;
+        }
+
+        void Update()
+        {
+            if (ikazSesi == null) return;
+            bool cal = geriIkazi && GeriGidiyor;
+            if (cal && !ikazSesi.isPlaying) ikazSesi.Play();
+            else if (!cal && ikazSesi.isPlaying) ikazSesi.Stop();
+        }
+
+        // 1 sn'lik döngü: 0.45 sn 1 kHz bip + sessizlik
+        static AudioClip BipSesi()
+        {
+            const int hz = 44100;
+            var veri = new float[hz];
+            for (int i = 0; i < hz; i++)
+            {
+                float t = (float)i / hz;
+                if (t < 0.45f)
+                {
+                    float zarf = Mathf.Clamp01(t / 0.01f) * Mathf.Clamp01((0.45f - t) / 0.01f);
+                    veri[i] = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 1000f * t)) * 0.35f * zarf;
+                }
+            }
+            var c = AudioClip.Create("GeriVitesIkazi", hz, 1, hz, false);
+            c.SetData(veri, 0);
+            return c;
         }
 
         protected override void GorselGuncelle(float bukareYol)

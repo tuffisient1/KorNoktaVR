@@ -12,7 +12,7 @@ namespace KorNokta.Surus
     /// Kullanıcının hangi aracı sürdüğünü yönetir: VR kamerasını (XR Origin) o aracın koltuğuna taşır,
     /// o araca oyuncu girdisini, diğerine otomatik sürüşü verir.
     /// Menü (Öğrenci 4) bu sınıfı çağırır:  RolYoneticisi.Ornek.RolSec(Rol.Bisikletli);
-    /// Test tuşları: F1 = rol değiştir, F2 = başa al, F3 = koltuğa hizala, F4 = direksiyon testi (XR Device Simulator Tab ve R kullanır).
+    /// Test tuşları: Tab/F1 = rol değiştir, R/F2 = başa al, F3 = koltuğa hizala, F4 = direksiyon testi (XR Device Simulator Tab ve R kullanır).
     /// VR: sol kontrolcü menü tuşu = koltuğa hizala.
     /// </summary>
     public class RolYoneticisi : MonoBehaviour
@@ -53,7 +53,11 @@ namespace KorNokta.Surus
 
         InputAction hizalaAksiyonu;
 
-        void Awake() => Ornek = this;
+        void Awake()
+        {
+            Ornek = this;
+            if (GetComponent<TusRehberi>() == null) gameObject.AddComponent<TusRehberi>();   // gözlüksüz testte ekran rehberi
+        }
         void OnDestroy() { if (Ornek == this) Ornek = null; }
         void Start() => RolSec(baslangicRolu);
 
@@ -155,8 +159,11 @@ namespace KorNokta.Surus
             if (!digerBasladi && OyuncuAraci != null && OyuncuAraci.HizKmh > 2f) DigeriBaslat();
 
             if (!testTuslari || Keyboard.current == null) return;
-            if (Keyboard.current.f1Key.wasPressedThisFrame) RolSec(Diger(AktifRol));
-            if (Keyboard.current.f2Key.wasPressedThisFrame) Sifirla();
+            var k = Keyboard.current;
+            // Tab / R: simülatör yokken (simülatör bu tuşları kendisi kullanır). F1 / F2 her zaman çalışır.
+            bool simulatorYok = !KlavyeGirdisi.SimulatorAcik;
+            if (k.f1Key.wasPressedThisFrame || (simulatorYok && k.tabKey.wasPressedThisFrame)) RolSec(Diger(AktifRol));
+            if (k.f2Key.wasPressedThisFrame || (simulatorYok && k.rKey.wasPressedThisFrame)) Sifirla();
             if (Keyboard.current.f3Key.wasPressedThisFrame) KoltugaHizala();
             if (Keyboard.current.f4Key.wasPressedThisFrame && Baglanti(AktifRol).vrDireksiyon != null)
                 Baglanti(AktifRol).vrDireksiyon.TestCevir(AktifRol == Rol.KamyonSoforu ? 90f : 20f);
