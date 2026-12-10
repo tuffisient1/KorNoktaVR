@@ -38,9 +38,9 @@ public static class KorNoktaSurusKurucu
         kamyon.otomatik.rota = Rota(rotalar, "Kamyon_Rota", new[] {
             new Vector2(-30, -3.5f), new Vector2(-18, -3.5f), new Vector2(-12, -3.2f), new Vector2(-8, -4.2f),
             new Vector2(-5.2f, -7f), new Vector2(-3.8f, -11f), new Vector2(-3.5f, -16f), new Vector2(-3.5f, -30f),
-            new Vector2(-3.5f, -60f), new Vector2(-3.5f, -75f) });
+            new Vector2(-3.5f, -60f), new Vector2(-3.5f, -120f), new Vector2(-3.5f, -150f) });
         bisiklet.otomatik.rota = Rota(rotalar, "Bisiklet_Rota", new[] {
-            new Vector2(-20, -6.2f), new Vector2(0, -6.2f), new Vector2(30, -6.2f), new Vector2(60, -6.2f), new Vector2(85, -6.2f) });
+            new Vector2(-20, -6.2f), new Vector2(0, -6.2f), new Vector2(30, -6.2f), new Vector2(60, -6.2f), new Vector2(120, -6.2f), new Vector2(190, -6.2f) });
 
         kamyon.otomatik.sinyal = ks.GetComponent<SinyalSistemi>();
         VignetteKur(rig, sb);
@@ -327,7 +327,7 @@ public static class KorNoktaSurusKurucu
             {
                 if (n.GetComponent<Collider>() != null) continue;
                 var b = KorNoktaSahneKurucu.Sinir(n.gameObject);
-                if (grup.name == "Binalar")
+                if (grup.name == "Binalar" || grup.name == "Park_Araclari")
                 {
                     var c = Undo.AddComponent<BoxCollider>(n.gameObject); c.center = b.center; c.size = b.size; sayi++;
                 }

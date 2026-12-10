@@ -106,8 +106,12 @@ public static class KorNoktaSahneKurucu
     public static float TKavsakAcisi = 180f; // kaldırımı kesik taraf güneye (yan yola) baksın
     public static float AnaYolAcisi = 90f;
     public static float YanYolAcisi = 0f;
-    const int AnaYolUzunluk = 4;            // kavşağın her iki yanında kaç parça
-    const int YanYolUzunluk = 4;
+    const int AnaYolUzunluk = 10;           // kavşağın her iki yanında kaç parça (yol ufka kadar uzansın)
+    const int YanYolUzunluk = 8;
+    const int KuzeyDerinlik = 5;            // ana yolun kuzeyinde kaç sıra çimen
+    // uzaktaki yol sonlarını gizleyen hafif sis
+    const float SisBaslangic = 70f, SisBitis = 170f;
+    static readonly Color SisRengi = new Color(0.78f, 0.85f, 0.92f);
     const float YolUstu = 0.2f;             // yol yüzeyinin yüksekliği
 
     static readonly Vector3 KamyonBaslangic = new Vector3(-45f, YolUstu, -3.5f);
@@ -151,7 +155,7 @@ public static class KorNoktaSahneKurucu
         // çimen zemin (yol olmayan kareler)
         int n = AnaYolUzunluk + 1;
         for (int x = -n; x <= n; x++)
-            for (int z = -(YanYolUzunluk + 1); z <= 2; z++)
+            for (int z = -(YanYolUzunluk + 1); z <= KuzeyDerinlik; z++)
             {
                 bool yol = (z == 0 && Mathf.Abs(x) <= AnaYolUzunluk) || (x == 0 && z < 0 && -z <= YanYolUzunluk);
                 if (yol) continue;
@@ -195,9 +199,9 @@ public static class KorNoktaSahneKurucu
         // ağaçlar: binaların arkasındaki alanlar ve yan yolun iki yanı
         string[] agaclar = { "Natures_Fir Tree", "Natures_Fir Tree", "Natures_Big Tree", "Natures_Cube Tree", "Natures_Bush_02", "Natures_Bush_01" };
         float xSinir = n * Kare + Kare * 0.5f - 3f;
-        float zAlt = -(YanYolUzunluk + 1) * Kare - Kare * 0.5f + 3f, zUst = 2 * Kare + Kare * 0.5f - 3f;
+        float zAlt = -(YanYolUzunluk + 1) * Kare - Kare * 0.5f + 3f, zUst = KuzeyDerinlik * Kare + Kare * 0.5f - 3f;
         int konan = 0;
-        for (int i = 0; i < 2000 && konan < 220; i++)
+        for (int i = 0; i < 6000 && konan < 650; i++)
         {
             float x = Mathf.Lerp(-xSinir, xSinir, (float)rnd.NextDouble());
             float z = Mathf.Lerp(zAlt, zUst, (float)rnd.NextDouble());
@@ -229,6 +233,38 @@ public static class KorNoktaSahneKurucu
         }
         // kavşakta dur levhası (yan yoldan gelenler için)
         Koy(SehirKlasoru + "/Prefab/Props/Props_Traffic Sign_stop.prefab", lambalar, new Vector3(KaldirimMerkezi, YolUstu, -12f), 180f);
+
+        // park halindeki araçlar: sürüş rotalarını kapatmayan kaldırım kenarları
+        //  - ana yolun kuzey kenarı (batıya giden şeridin sağı), kavşak çevresi boş
+        //  - yan yolun doğu kenarı (kuzeye giden şeridin sağı)
+        // Güney kenar boş bırakıldı: bisikletli ve kamyon orada gidiyor.
+        var parklar = Alt(kok, "Park_Araclari");
+        string aracKlasoru = SehirKlasoru + "/Prefab/Vehicles/Vehicle with Static Wheels/";
+        string[] parkAraclari = { "Vehicle_Car_color01", "Vehicle_Car_color02", "Vehicle_Car_color03", "Vehicle_SUV_color01",
+                                  "Vehicle_SUV_color02", "Vehicle_SUV_color03", "Vehicle_Pick up Truck_color01", "Vehicle_Pick up Truck_color02", "Vehicle_Taxi" };
+        const float ParkKenari = 4.9f;   // yol ekseninden park eden aracın merkezine
+        float ParkSirasi(float bas, float son, System.Func<float, Vector3> konum, float aci)
+        {
+            float t = bas;
+            while (t < son)
+            {
+                if (rnd.NextDouble() < 0.3) { t += 7f; continue; }   // arada boş park yerleri
+                Koy(aracKlasoru + parkAraclari[rnd.Next(parkAraclari.Length)] + ".prefab", parklar, konum(t), aci);
+                t += 7.5f + (float)rnd.NextDouble() * 1.5f;
+            }
+            return t;
+        }
+        float anaSon = AnaYolUzunluk * Kare;
+        ParkSirasi(-anaSon + 8f, -18f, x => new Vector3(x, YolUstu, ParkKenari), 270f);
+        ParkSirasi(18f, anaSon - 8f, x => new Vector3(x, YolUstu, ParkKenari), 270f);
+        ParkSirasi(18f, YanYolUzunluk * Kare - 8f, d => new Vector3(ParkKenari, YolUstu, -d), 0f);
+
+        // sis: yolların bittiği uç noktalar ufukta kaybolsun
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = SisBaslangic;
+        RenderSettings.fogEndDistance = SisBitis;
+        RenderSettings.fogColor = SisRengi;
 
         // kamyon
         var ks = GameObject.Find("Kamyon_Sistemi");
