@@ -27,15 +27,25 @@ namespace KorNokta.Surus
         [Tooltip("Klavyede direksiyonun dönme hızı (birim/sn)")] public float direksiyonHizi = 2f;
         [Tooltip("Hız arttıkça direksiyon hassasiyetini azalt (0 = kapalı)")] [Range(0, 1)] public float hizdaDireksiyonAzalmasi = 0.4f;
 
+        [Header("Engel ve geri vites")]
+        [Tooltip("Bina, ağaç, direk gibi çarpışma kutusu olan engellerde dur")] public bool engelKontrolu = true;
+        [Tooltip("Durmuşken fren basılı tutulunca geri gidebilsin (RolYoneticisi oyuncunun aracında açar)")] public bool geriVites;
+        public float geriMaxHizKmh = 6f;
+
+        /// <summary>Engele çarpınca (çarpılan nesne, çarpma hızı m/s).</summary>
+        public event System.Action<Collider, float> EngeleCarpti;
+        float geriBekleme, sonCarpmaZamani = -10f;
+
         // --- dışarıya açık durum (puanlama, replay, UI için) ---
-        public float Hiz { get; private set; }                 // m/s
+        public float Hiz { get; private set; }                 // m/s (geri giderken eksi)
         public float HizKmh => Hiz * 3.6f;
         public float DireksiyonDegeri { get; private set; }    // -1..1 (yumuşatılmış)
         public float TekerAcisi { get; private set; }          // derece
         public float GazDegeri { get; private set; }
         public float FrenDegeri { get; private set; }
         public float KatEdilenYol { get; private set; }        // m
-        public bool Duruyor => Hiz < 0.05f;
+        public bool Duruyor => Mathf.Abs(Hiz) < 0.05f;
+        public bool GeriGidiyor => Hiz < -0.05f;
 
         public IAracGirdisi Girdi => girdiKaynagi as IAracGirdisi;
         public MonoBehaviour GirdiKaynagi => girdiKaynagi;
@@ -93,19 +103,33 @@ namespace KorNokta.Surus
             DireksiyonDegeri = anlik ? hedefDireksiyon
                                      : Mathf.MoveTowards(DireksiyonDegeri, hedefDireksiyon, direksiyonHizi * dt);
             float maxHiz = maxHizKmh / 3.6f;
-            float hizOrani = Mathf.Clamp01(Hiz / Mathf.Max(maxHiz, 0.01f));
+            float hizOrani = Mathf.Clamp01(Mathf.Abs(Hiz) / Mathf.Max(maxHiz, 0.01f));
             float etkinMaxAci = maxTekerAcisi * (anlik ? 1f : 1f - hizdaDireksiyonAzalmasi * hizOrani);
             TekerAcisi = DireksiyonDegeri * etkinMaxAci;
 
-            // hız: maksimuma yaklaştıkça ivme azalır (yumuşak hızlanma)
-            float a = gaz * ivme * (1f - hizOrani * hizOrani);
-            a -= fren * frenIvme;
-            if (gaz < 0.05f) a -= suruklenme;
-            Hiz = Mathf.Clamp(Hiz + a * dt, 0f, maxHiz);
+            // geri vites: durmuşken freni basılı tutunca yavaşça geri gider (engelden kurtulmak için)
+            if (geriVites && fren > 0.5f && gaz < 0.05f && Hiz <= 0.01f) geriBekleme += dt;
+            else if (Hiz >= 0f) geriBekleme = 0f;
+            bool geride = Hiz < -0.01f || geriBekleme > 0.6f;
+
+            float a;
+            if (geride)
+            {
+                a = -fren * ivme * 0.6f + gaz * frenIvme;          // fren geri götürür, gaz durdurur
+                if (fren < 0.05f && gaz < 0.05f) a = suruklenme;   // bırakınca durur
+                Hiz = Mathf.Clamp(Hiz + a * dt, -geriMaxHizKmh / 3.6f, 0f);
+            }
+            else
+            {
+                // maksimuma yaklaştıkça ivme azalır (yumuşak hızlanma)
+                a = gaz * ivme * (1f - hizOrani * hizOrani);
+                a -= fren * frenIvme;
+                if (gaz < 0.05f) a -= suruklenme;
+                Hiz = Mathf.Clamp(Hiz + a * dt, 0f, maxHiz);
+            }
 
             // arka dingil etrafında dönüş
             float yol = Hiz * dt;
-            KatEdilenYol += yol;
             Vector3 ileri = rb.rotation * Vector3.forward;
             Vector3 arkaDingil = rb.position + ileri * arkaDingilZ;
             float donus = yol / Mathf.Max(dingilMesafesi, 0.1f) * Mathf.Tan(TekerAcisi * Mathf.Deg2Rad) * Mathf.Rad2Deg;
@@ -114,6 +138,36 @@ namespace KorNokta.Surus
             arkaDingil += (ileri + yeniIleri).normalized * yol;
             Vector3 yeniKonum = arkaDingil - yeniIleri * arkaDingilZ;
 
+            // engel kontrolü: gövde, gideceği yöne süpürülür; bina/ağaç/direğe çarparsa durur.
+            // Diğer araçla çarpışma burada engellenmez (kaza algılama ve replay Öğrenci 3'ün sistemi).
+            if (engelKontrolu && Mathf.Abs(yol) > 1e-5f)
+            {
+                Vector3 hareket = yeniKonum - rb.position;
+                float mesafe = hareket.magnitude;
+                if (mesafe > 1e-5f && rb.SweepTest(hareket / mesafe, out var carpma, mesafe + 0.05f, QueryTriggerInteraction.Ignore))
+                {
+                    bool zemin = carpma.normal.y > 0.7f;
+                    var digerRb = carpma.collider.attachedRigidbody;
+                    bool baskaArac = digerRb != null && digerRb.GetComponent<AracHareketi>() != null;
+                    if (!zemin && !baskaArac)
+                    {
+                        float carpmaHizi = Mathf.Abs(Hiz);
+                        Hiz = 0f; geriBekleme = 0f;
+                        if (Time.time - sonCarpmaZamani > 1f)
+                        {
+                            sonCarpmaZamani = Time.time;
+                            Debug.Log($"[KorNokta] {name} engele carpti: {carpma.collider.name} ({(carpma.collider.transform.parent != null ? carpma.collider.transform.parent.name : "-")}) mesafe {carpma.distance:0.00} normal {carpma.normal}", carpma.collider);
+                            EngeleCarpti?.Invoke(carpma.collider, carpmaHizi);
+                            if (RolYoneticisi.Ornek != null && RolYoneticisi.Ornek.OyuncuAraci == this)
+                                Titresim.Hepsine(Mathf.Lerp(0.4f, 1f, carpmaHizi / 8f), 0.3f);
+                        }
+                        GorselGuncelle(0f);
+                        return;
+                    }
+                }
+            }
+
+            KatEdilenYol += Mathf.Abs(yol);
             rb.MovePosition(yeniKonum);
             rb.MoveRotation(yeniDonus);
             GorselGuncelle(yol);

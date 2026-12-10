@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.Rendering;
 
 // Sürüş sistemini sahneye kurar: XR Rig (kontrolcülü), kamyon kabini + VR direksiyon,
 // bisiklet gidonu, sürüş bileşenleri, otomatik rotalar ve rol yöneticisi.
@@ -14,6 +15,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public static class KorNoktaSurusKurucu
 {
     const string RigYolu = "Assets/Samples/XR Interaction Toolkit/3.3.2/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
+    const string VignetteYolu = "Assets/Samples/XR Interaction Toolkit/3.3.2/Starter Assets/TunnelingVignette/TunnelingVignette.prefab";
     const string MateryalKlasoru = "Assets/Materials/Kabin";
     static readonly Vector3 SoforKoltugu = new Vector3(-0.9f, 1.6f, 3.0f);   // kamyon yerel
     const float YolY = 0.2f;
@@ -39,6 +41,10 @@ public static class KorNoktaSurusKurucu
             new Vector2(-3.5f, -60f), new Vector2(-3.5f, -75f) });
         bisiklet.otomatik.rota = Rota(rotalar, "Bisiklet_Rota", new[] {
             new Vector2(-20, -6.2f), new Vector2(0, -6.2f), new Vector2(30, -6.2f), new Vector2(60, -6.2f), new Vector2(85, -6.2f) });
+
+        kamyon.otomatik.sinyal = ks.GetComponent<SinyalSistemi>();
+        VignetteKur(rig, sb);
+        EngelKutulari(sb);
 
         var yGo = GameObject.Find("Surus_Yoneticisi");
         if (yGo == null) { yGo = new GameObject("Surus_Yoneticisi"); Undo.RegisterCreatedObjectUndo(yGo, "yonetici"); }
@@ -96,7 +102,8 @@ public static class KorNoktaSurusKurucu
     {
         var t = ks.transform;
         var rb = Al<Rigidbody>(ks); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.Interpolate;
-        var bc = Al<BoxCollider>(ks); bc.center = new Vector3(0, 2.08f, 0.15f); bc.size = new Vector3(3.6f, 4.16f, 9.1f);
+        // gövde kutusu yerden 0.5 m yukarıda başlar: engel kontrolü yolu/kaldırımı engel sanmasın
+        var bc = Al<BoxCollider>(ks); bc.center = new Vector3(0, 2.33f, 0.15f); bc.size = new Vector3(3.6f, 3.66f, 9.1f);
         var hacim = t.Find("Sag_KorNokta_Hacmi");
         if (hacim != null && hacim.TryGetComponent<Collider>(out var hc)) hc.isTrigger = true;   // kamyonun gövdesi sayılmasın
 
@@ -136,7 +143,7 @@ public static class KorNoktaSurusKurucu
         var etk = mil.gameObject.AddComponent<XRSimpleInteractable>();
         etk.selectMode = InteractableSelectMode.Multiple;
         var vrd = mil.gameObject.AddComponent<VRDireksiyon>();
-        vrd.maxAci = 270f; vrd.merkezeDonmeHizi = 180f;
+        vrd.maxAci = 270f; vrd.merkezeDonmeHizi = 180f; vrd.arac = h;
         Kutu(mil, "Kolon", new Vector3(0, 0, 0.3f), new Vector3(0.06f, 0.06f, 0.5f), koyu);
         var simit = new GameObject("Direksiyon_Simidi").transform;
         simit.SetParent(mil, false);
@@ -162,6 +169,7 @@ public static class KorNoktaSurusKurucu
         koltuk.localPosition = SoforKoltugu;
 
         HizYazisi(kabin, h, new Vector3(-0.3f, 2.3f, 3.89f), Quaternion.identity, 0.018f);
+        SinyalKur(ks, kabin, h);
 
         var b = Girdiler(ks, h, vrd, 30f, 12f, 8f);
         b.koltuk = koltuk;
@@ -175,7 +183,7 @@ public static class KorNoktaSurusKurucu
         var t = bis.transform;
         var model = t.Find("Bisiklet_Model");
         var rb = Al<Rigidbody>(bis); rb.isKinematic = true; rb.useGravity = false; rb.interpolation = RigidbodyInterpolation.Interpolate;
-        var bc = Al<BoxCollider>(bis); bc.center = new Vector3(0, 0.6f, 0); bc.size = new Vector3(0.6f, 1.2f, 1.8f);
+        var bc = Al<BoxCollider>(bis); bc.center = new Vector3(0, 0.75f, 0); bc.size = new Vector3(0.6f, 0.9f, 1.8f);
 
         float s = model != null ? model.localScale.x : 0.65f;
         var h = Al<BisikletHareketi>(bis);
@@ -197,7 +205,7 @@ public static class KorNoktaSurusKurucu
         var etk = tutma.gameObject.AddComponent<XRSimpleInteractable>();
         etk.selectMode = InteractableSelectMode.Multiple;
         var vrd = tutma.gameObject.AddComponent<VRDireksiyon>();
-        vrd.maxAci = h.maxTekerAcisi; vrd.merkezeDonmeHizi = 90f;
+        vrd.maxAci = h.maxTekerAcisi; vrd.merkezeDonmeHizi = 90f; vrd.arac = h;
 
         var yer = YenidenOlustur("Bisikletci_Yeri", t);
         yer.localPosition = new Vector3(0, 0, -0.35f);
@@ -237,6 +245,104 @@ public static class KorNoktaSurusKurucu
         var yerel = steer.root.InverseTransformVector(b.size);
         genislik = Mathf.Abs(yerel.x);
         return b.center;
+    }
+
+    // ------------------------------------------------------------------ Sinyal
+    static void SinyalKur(GameObject ks, Transform kabin, AracHareketi h)
+    {
+        var t = ks.transform;
+        var kok = YenidenOlustur("Sinyal_Lambalari", t);
+        var sonuk = Mat("Sinyal_Sonuk", new Color(0.35f, 0.18f, 0.02f));
+        var yanik = Mat("Sinyal_Yanik", new Color(1f, 0.6f, 0.05f), new Color(1f, 0.55f, 0.05f) * 4f);
+        var sol = new List<Renderer>(); var sag = new List<Renderer>();
+        foreach (var x in new[] { -1f, 1f })
+        {
+            var liste = x < 0 ? sol : sag;
+            string yan = x < 0 ? "Sol" : "Sag";
+            liste.Add(Kutu(kok, "On_" + yan, new Vector3(1.5f * x, 1.0f, 4.73f), new Vector3(0.3f, 0.15f, 0.04f), sonuk).GetComponent<Renderer>());
+            liste.Add(Kutu(kok, "Arka_" + yan, new Vector3(1.5f * x, 1.0f, -4.42f), new Vector3(0.3f, 0.15f, 0.04f), sonuk).GetComponent<Renderer>());
+            liste.Add(Kutu(kok, "Yan_" + yan, new Vector3(1.84f * x, 1.3f, 3.0f), new Vector3(0.04f, 0.12f, 0.25f), sonuk).GetComponent<Renderer>());
+        }
+        // göstergedeki oklar (direksiyonun iki yanında)
+        sol.Add(Kutu(kabin, "Gosterge_Sinyal_Sol", new Vector3(-0.55f, 2.3f, 3.89f), new Vector3(0.05f, 0.05f, 0.01f), sonuk, new Vector3(0, 0, 45)).GetComponent<Renderer>());
+        sag.Add(Kutu(kabin, "Gosterge_Sinyal_Sag", new Vector3(-0.05f, 2.3f, 3.89f), new Vector3(0.05f, 0.05f, 0.01f), sonuk, new Vector3(0, 0, 45)).GetComponent<Renderer>());
+
+        var torpido = kabin.Find("Torpido");
+        var ses = Al<AudioSource>(torpido.gameObject);
+        ses.playOnAwake = false; ses.spatialBlend = 1f; ses.minDistance = 0.5f; ses.maxDistance = 10f;
+
+        var sinyal = Al<SinyalSistemi>(ks);
+        sinyal.arac = h;
+        sinyal.solLambalar = sol.ToArray();
+        sinyal.sagLambalar = sag.ToArray();
+        sinyal.sonukMateryal = sonuk;
+        sinyal.yanikMateryal = yanik;
+        sinyal.ses = ses;
+        EditorUtility.SetDirty(sinyal);
+    }
+
+    // ------------------------------------------------------------------ Kenar karartma
+    static void VignetteKur(Transform rig, StringBuilder sb)
+    {
+        var kamera = rig.GetComponent<XROrigin>().Camera;
+        if (kamera == null) { sb.AppendLine("UYARI: rig kamerasi yok"); return; }
+        var eski = kamera.transform.Find("TunnelingVignette");
+        if (eski != null) Undo.DestroyObjectImmediate(eski.gameObject);
+        var p = AssetDatabase.LoadAssetAtPath<GameObject>(VignetteYolu);
+        if (p == null) { sb.AppendLine("UYARI: TunnelingVignette prefab yok"); return; }
+        var g = (GameObject)PrefabUtility.InstantiatePrefab(p, kamera.transform);
+        Undo.RegisterCreatedObjectUndo(g, "vignette");
+        g.name = "TunnelingVignette";
+        g.transform.localPosition = Vector3.zero;
+        g.transform.localRotation = Quaternion.identity;
+        // XRI'nin kendi yürüme-tabanlı denetleyicisi kapalı; karartmayı araç hareketi yönetir
+        foreach (var mb in g.GetComponents<MonoBehaviour>()) mb.enabled = false;
+        var v = Al<AracVignette>(g);
+        v.enabled = true;
+        v.vignetteRenderer = g.GetComponentInChildren<Renderer>(true);
+        sb.AppendLine("kenar karartma (vignette) kuruldu");
+    }
+
+    // ------------------------------------------------------------------ Engeller
+    [MenuItem("KorNokta/6 - Engel carpisma kutularini ekle")]
+    public static void EngelKutulariMenu()
+    {
+        var sb = new StringBuilder();
+        EngelKutulari(sb);
+        EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+        EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+        KorNoktaSahneKurucu.Yaz(sb.ToString());
+    }
+
+    public static void EngelKutulariMenuIcin(StringBuilder sb) => EngelKutulari(sb);
+
+    // Paket nesnelerinde çarpışma kutusu yok; binalara, ağaç gövdelerine, direklere ve levhalara ekler (zemine değil).
+    static void EngelKutulari(StringBuilder sb)
+    {
+        var ortam = GameObject.Find("Ortam");
+        if (ortam == null) return;
+        int sayi = 0;
+        foreach (Transform grup in ortam.transform)
+            foreach (Transform n in grup)
+            {
+                if (n.GetComponent<Collider>() != null) continue;
+                var b = KorNoktaSahneKurucu.Sinir(n.gameObject);
+                if (grup.name == "Binalar")
+                {
+                    var c = Undo.AddComponent<BoxCollider>(n.gameObject); c.center = b.center; c.size = b.size; sayi++;
+                }
+                else if (grup.name == "Agaclar" && b.size.y > 2.5f)   // çalılar engel değil
+                {
+                    var c = Undo.AddComponent<CapsuleCollider>(n.gameObject);
+                    c.radius = 0.35f; c.height = b.size.y; c.center = new Vector3(0, b.size.y * 0.5f, 0); sayi++;
+                }
+                else if (grup.name == "Sokak_Lambalari")
+                {
+                    var c = Undo.AddComponent<BoxCollider>(n.gameObject);
+                    c.center = new Vector3(0, b.size.y * 0.5f, 0); c.size = new Vector3(0.3f, b.size.y, 0.3f); sayi++;
+                }
+            }
+        sb.AppendLine($"{sayi} engele carpisma kutusu eklendi");
     }
 
     // ------------------------------------------------------------------ ortak
@@ -308,7 +414,7 @@ public static class KorNoktaSurusKurucu
     }
 
     static readonly Dictionary<string, Material> matOnbellek = new Dictionary<string, Material>();
-    static Material Mat(string ad, Color renk)
+    static Material Mat(string ad, Color renk, Color? isik = null)
     {
         string yol = $"{MateryalKlasoru}/{ad}.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
@@ -318,6 +424,12 @@ public static class KorNoktaSurusKurucu
         m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
         m.SetColor("_BaseColor", renk);
         m.SetFloat("_Smoothness", 0.2f);
+        if (isik.HasValue)
+        {
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", isik.Value);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        }
         AssetDatabase.CreateAsset(m, yol);
         return m;
     }

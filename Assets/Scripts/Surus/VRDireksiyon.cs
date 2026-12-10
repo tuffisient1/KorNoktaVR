@@ -21,6 +21,8 @@ namespace KorNokta.Surus
         [Tooltip("Bırakılınca merkeze dönme hızı (derece/sn). 0 = olduğu yerde kalır.")]
         public float merkezeDonmeHizi = 180f;
         [Tooltip("Ölçülen yönü ters çevir")] public bool ters;
+        [Tooltip("Titreşim için (yol hissi): bu direksiyonun bağlı olduğu araç")] public AracHareketi arac;
+        [Tooltip("Tutarken hıza bağlı hafif yol titreşimi")] public bool yolTitresimi = true;
 
         /// <summary>-1 (sol) .. +1 (sağ)</summary>
         public float Deger => Mathf.Clamp(aci / Mathf.Max(maxAci, 1f), -1f, 1f) * (ters ? -1f : 1f);
@@ -30,6 +32,7 @@ namespace KorNokta.Surus
         readonly List<IXRSelectInteractor> eller = new List<IXRSelectInteractor>();
         Transform testEli;         // yalnızca test: gerçek elin yerine geçen sanal nokta
         float aci;                 // birikmiş açı (derece)
+        float titresimSayac;
         Vector2 oncekiYon;
         bool oncekiGecerli;
 
@@ -52,7 +55,12 @@ namespace KorNokta.Surus
             eller.Clear();
         }
 
-        void Tutuldu(SelectEnterEventArgs a) { if (!eller.Contains(a.interactorObject)) eller.Add(a.interactorObject); oncekiGecerli = false; }
+        void Tutuldu(SelectEnterEventArgs a)
+        {
+            if (!eller.Contains(a.interactorObject)) eller.Add(a.interactorObject);
+            oncekiGecerli = false;
+            Titresim.Gonder(a.interactorObject, 0.25f, 0.06f);   // "tuttum" hissi
+        }
         void Birakildi(SelectExitEventArgs a) { eller.Remove(a.interactorObject); oncekiGecerli = false; }
 
         public void Sifirla() { aci = 0; oncekiGecerli = false; }
@@ -63,6 +71,18 @@ namespace KorNokta.Surus
             {
                 aci = Mathf.MoveTowards(aci, 0f, merkezeDonmeHizi * Time.deltaTime);
                 return;
+            }
+
+            // hıza bağlı hafif yol titreşimi
+            if (yolTitresimi && arac != null && Mathf.Abs(arac.Hiz) > 1f)
+            {
+                titresimSayac -= Time.deltaTime;
+                if (titresimSayac <= 0f)
+                {
+                    titresimSayac = 0.15f;
+                    float s = 0.03f + 0.07f * Mathf.Clamp01(Mathf.Abs(arac.HizKmh) / Mathf.Max(arac.maxHizKmh, 1f));
+                    foreach (var el in eller) Titresim.Gonder(el, s, 0.05f);
+                }
             }
 
             Vector2 yon;

@@ -14,6 +14,8 @@ namespace KorNokta.Surus
         public float virajHizKmh = 12f;
         [Tooltip("Direksiyon bu orandan fazla kırılınca viraj hızına düşülür")] [Range(0, 1)] public float virajEsigi = 0.35f;
         public float ileriBakis = 7f;
+        [Tooltip("Varsa: dönüşten önce otomatik sinyal verir (bisikletli kamyonun sinyalini görebilsin)")] public SinyalSistemi sinyal;
+        [Tooltip("Dönüşten kaç metre önce sinyal verilsin")] public float sinyalMesafesi = 30f;
         [Tooltip("Rota sonuna bu kadar kala frene basmaya başla (m)")] public float durmaMesafesi = 8f;
 
         public bool Calisiyor { get; private set; }
@@ -25,10 +27,15 @@ namespace KorNokta.Surus
         public bool AnlikDireksiyon => false;
 
         int hedefIndeks;
+        int sinyalVerilenNokta = -1;
 
         public void Baslat() { Calisiyor = true; Bitti = false; }
         public void Durdur() { Calisiyor = false; Direksiyon = Gaz = 0; Fren = 1; }
-        public void Sifirla() { hedefIndeks = 0; Calisiyor = false; Bitti = false; Direksiyon = Gaz = 0; Fren = 0; }
+        public void Sifirla()
+        {
+            hedefIndeks = 0; sinyalVerilenNokta = -1; Calisiyor = false; Bitti = false; Direksiyon = Gaz = 0; Fren = 0;
+            if (sinyal != null) sinyal.Ac(SinyalYonu.Yok);
+        }
 
         void Update()
         {
@@ -60,12 +67,36 @@ namespace KorNokta.Surus
                 if (kirilma > 30f) hedefHiz = Mathf.Min(hedefHiz, virajHizKmh);
             }
             if (hedefIndeks == rota.childCount - 1 && sonaKalan < durmaMesafesi) hedefHiz = 0f;
+            SinyalKontrol();
 
             float fark = hedefHiz - arac.HizKmh;
             Gaz = Mathf.Clamp01(fark / 5f);
             Fren = Mathf.Clamp01(-fark / 8f);
 
             if (hedefHiz <= 0f && arac.Duruyor) { Calisiyor = false; Bitti = true; }
+        }
+
+        // ilerideki ilk keskin dönüşü bul; sinyalMesafesi içine girince o yöne sinyal ver
+        void SinyalKontrol()
+        {
+            if (sinyal == null) return;
+            float mesafe = Duz(rota.GetChild(hedefIndeks).position - arac.transform.position).magnitude;
+            for (int i = hedefIndeks; i + 1 < rota.childCount && mesafe < sinyalMesafesi; i++)
+            {
+                Vector3 onceki = i == 0 ? arac.transform.position : rota.GetChild(i - 1).position;
+                Vector3 a = Duz(rota.GetChild(i).position - onceki);
+                Vector3 b = Duz(rota.GetChild(i + 1).position - rota.GetChild(i).position);
+                if (Vector3.Angle(a, b) > 20f)
+                {
+                    if (sinyalVerilenNokta < i)
+                    {
+                        sinyalVerilenNokta = i + 3;   // aynı dönüş için tekrar açma
+                        sinyal.Ac(Vector3.Cross(a, b).y > 0 ? SinyalYonu.Sag : SinyalYonu.Sol);
+                    }
+                    return;
+                }
+                mesafe += b.magnitude;
+            }
         }
 
         static Vector3 Duz(Vector3 v) { v.y = 0; return v; }

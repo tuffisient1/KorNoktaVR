@@ -117,6 +117,10 @@ namespace KorNokta.Surus
 
             oyuncu.arac.GirdiAyarla(oyuncu.oyuncuGirdisi);
             diger.arac.GirdiAyarla(diger.otomatik);
+            oyuncu.arac.geriVites = true;
+            diger.arac.geriVites = false;
+            foreach (var s in oyuncu.arac.GetComponents<SinyalSistemi>()) s.oyuncuKontrolu = true;
+            foreach (var s in diger.arac.GetComponents<SinyalSistemi>()) s.oyuncuKontrolu = false;
             if (oyuncu.vrDireksiyon != null) oyuncu.vrDireksiyon.enabled = true;
             if (diger.vrDireksiyon != null) diger.vrDireksiyon.enabled = false;
 

@@ -18,7 +18,7 @@ namespace KorNokta.Surus
             int v = Mathf.RoundToInt(arac.HizKmh);
             if (v == sonDeger) return;
             sonDeger = v;
-            yazi.text = v + " km/s";
+            yazi.text = v < 0 ? "R " + (-v) + " km/s" : v + " km/s";   // R = geri vites
         }
     }
 }

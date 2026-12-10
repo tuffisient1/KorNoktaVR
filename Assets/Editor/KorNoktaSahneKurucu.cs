@@ -219,7 +219,8 @@ public static class KorNoktaSahneKurucu
         for (float x = -AnaYolUzunluk * Kare; x <= AnaYolUzunluk * Kare; x += 16f)
         {
             Koy(lamba, lambalar, new Vector3(x, YolUstu, KaldirimMerkezi), 90f);
-            if (Mathf.Abs(x) > 14f) Koy(lamba, lambalar, new Vector3(x + 8f, YolUstu, -KaldirimMerkezi), 270f);
+            // güney kaldırımı yan yolun ağzında kesik: köşeye lamba koyma (dönen kamyon çarpmasın)
+            if (Mathf.Abs(x + 8f) > 16f) Koy(lamba, lambalar, new Vector3(x + 8f, YolUstu, -KaldirimMerkezi), 270f);
         }
         for (float z = -20f; z >= -YanYolUzunluk * Kare; z -= 16f)
         {
@@ -289,6 +290,7 @@ public static class KorNoktaSahneKurucu
             sb.AppendLine("bisiklet yerlestirildi " + V(bis.transform.position));
         }
 
+        KorNoktaSurusKurucu.EngelKutulariMenuIcin(sb);   // binalar/ağaçlar/direkler çarpışma kutusu alsın
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(kok.scene);
         UnityEditor.SceneManagement.EditorSceneManager.SaveScene(kok.scene);
         sb.Insert(0, "T kavsak kuruldu\n");
