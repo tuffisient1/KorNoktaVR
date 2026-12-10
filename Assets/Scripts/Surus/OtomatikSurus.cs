@@ -1,0 +1,84 @@
+using UnityEngine;
+
+namespace KorNokta.Surus
+{
+    /// <summary>
+    /// Kullanıcının sürmediği aracı bir rota (çocuk nesneleri sırayla) boyunca sürer.
+    /// "Pure pursuit" ile ileri bakış noktasına doğru direksiyon kırar; virajda yavaşlar, rota bitince durur.
+    /// </summary>
+    public class OtomatikSurus : MonoBehaviour, IAracGirdisi
+    {
+        public AracHareketi arac;
+        [Tooltip("Çocukları sırayla rota noktalarıdır")] public Transform rota;
+        public float hedefHizKmh = 30f;
+        public float virajHizKmh = 12f;
+        [Tooltip("Direksiyon bu orandan fazla kırılınca viraj hızına düşülür")] [Range(0, 1)] public float virajEsigi = 0.35f;
+        public float ileriBakis = 7f;
+        [Tooltip("Rota sonuna bu kadar kala frene basmaya başla (m)")] public float durmaMesafesi = 8f;
+
+        public bool Calisiyor { get; private set; }
+        public bool Bitti { get; private set; }
+
+        public float Direksiyon { get; private set; }
+        public float Gaz { get; private set; }
+        public float Fren { get; private set; }
+        public bool AnlikDireksiyon => false;
+
+        int hedefIndeks;
+
+        public void Baslat() { Calisiyor = true; Bitti = false; }
+        public void Durdur() { Calisiyor = false; Direksiyon = Gaz = 0; Fren = 1; }
+        public void Sifirla() { hedefIndeks = 0; Calisiyor = false; Bitti = false; Direksiyon = Gaz = 0; Fren = 0; }
+
+        void Update()
+        {
+            if (!Calisiyor || arac == null || rota == null || rota.childCount == 0) { Gaz = 0; Fren = Calisiyor || Bitti ? 1 : 0; Direksiyon = 0; return; }
+
+            Vector3 arka = arac.transform.position + arac.transform.forward * arac.arkaDingilZ;
+            // ileri bakış mesafesinden yakın noktaları geç
+            while (hedefIndeks < rota.childCount - 1 &&
+                   Duz(rota.GetChild(hedefIndeks).position - arka).magnitude < ileriBakis)
+                hedefIndeks++;
+
+            Vector3 hedef = rota.GetChild(hedefIndeks).position;
+            Vector3 son = rota.GetChild(rota.childCount - 1).position;
+            float sonaKalan = Duz(son - arac.transform.position).magnitude;
+
+            // pure pursuit
+            Vector3 yerel = arac.transform.InverseTransformPoint(hedef);
+            float ld = Mathf.Max(new Vector2(yerel.x, yerel.z).magnitude, 0.5f);
+            float alfa = Mathf.Atan2(yerel.x, yerel.z);
+            float istenenAci = Mathf.Atan(2f * arac.dingilMesafesi * Mathf.Sin(alfa) / ld) * Mathf.Rad2Deg;
+            Direksiyon = Mathf.Clamp(istenenAci / Mathf.Max(arac.maxTekerAcisi, 1f), -1f, 1f);
+
+            float hedefHiz = (Mathf.Abs(Direksiyon) > virajEsigi ? virajHizKmh : hedefHizKmh);
+            // virajı önceden gör: iki nokta ilerideki dönüşe göre yavaşla
+            if (hedefIndeks + 1 < rota.childCount)
+            {
+                Vector3 sonraki = rota.GetChild(hedefIndeks + 1).position;
+                float kirilma = Vector3.Angle(Duz(hedef - arac.transform.position), Duz(sonraki - hedef));
+                if (kirilma > 30f) hedefHiz = Mathf.Min(hedefHiz, virajHizKmh);
+            }
+            if (hedefIndeks == rota.childCount - 1 && sonaKalan < durmaMesafesi) hedefHiz = 0f;
+
+            float fark = hedefHiz - arac.HizKmh;
+            Gaz = Mathf.Clamp01(fark / 5f);
+            Fren = Mathf.Clamp01(-fark / 8f);
+
+            if (hedefHiz <= 0f && arac.Duruyor) { Calisiyor = false; Bitti = true; }
+        }
+
+        static Vector3 Duz(Vector3 v) { v.y = 0; return v; }
+
+        void OnDrawGizmos()
+        {
+            if (rota == null) return;
+            Gizmos.color = Color.yellow;
+            for (int i = 0; i < rota.childCount; i++)
+            {
+                Gizmos.DrawSphere(rota.GetChild(i).position, 0.4f);
+                if (i > 0) Gizmos.DrawLine(rota.GetChild(i - 1).position, rota.GetChild(i).position);
+            }
+        }
+    }
+}
