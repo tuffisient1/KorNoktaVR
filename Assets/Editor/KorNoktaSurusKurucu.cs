@@ -35,13 +35,14 @@ public static class KorNoktaSurusKurucu
         var bisiklet = BisikletKur(bis, sb);
 
         var rotalar = YenidenOlustur("Rotalar", null);
+        // rotalar yol kesitine göre (KorNoktaSahneKurucu sabitleri)
+        float k = KorNoktaSahneKurucu.KamyonSeritKonumu, bz = KorNoktaSahneKurucu.BisikletSeritKonumu;
         kamyon.otomatik.rota = Rota(rotalar, "Kamyon_Rota", new[] {
-            new Vector2(-30, -3.5f), new Vector2(-18, -3.5f), new Vector2(-12, -3.2f), new Vector2(-8, -4.2f),
-            new Vector2(-5.2f, -7f), new Vector2(-3.8f, -11f), new Vector2(-3.5f, -16f), new Vector2(-3.5f, -30f),
-            new Vector2(-3.5f, -60f), new Vector2(-3.5f, -120f), new Vector2(-3.5f, -150f) });
+            new Vector2(-30, -k), new Vector2(-20, -k), new Vector2(-14, -k + 0.3f), new Vector2(-9.5f, -k - 0.6f),
+            new Vector2(-6.5f, -k - 2.5f), new Vector2(-4f, -k - 5.5f), new Vector2(-k - 0.3f, -11f), new Vector2(-k, -16f),
+            new Vector2(-k, -30f), new Vector2(-k, -60f), new Vector2(-k, -120f), new Vector2(-k, -150f) });
         bisiklet.otomatik.rota = Rota(rotalar, "Bisiklet_Rota", new[] {
-            new Vector2(-20, -6.2f), new Vector2(0, -6.2f), new Vector2(30, -6.2f), new Vector2(60, -6.2f), new Vector2(120, -6.2f), new Vector2(190, -6.2f) });
-
+            new Vector2(-20, -bz), new Vector2(0, -bz), new Vector2(30, -bz), new Vector2(60, -bz), new Vector2(120, -bz), new Vector2(190, -bz) });
         kamyon.otomatik.sinyal = ks.GetComponent<SinyalSistemi>();
         VignetteKur(rig, sb);
         EngelKutulari(sb);

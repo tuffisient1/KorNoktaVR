@@ -114,11 +114,23 @@ public static class KorNoktaSahneKurucu
     static readonly Color SisRengi = new Color(0.78f, 0.85f, 0.92f);
     const float YolUstu = 0.2f;             // yol yüzeyinin yüksekliği
 
-    static readonly Vector3 KamyonBaslangic = new Vector3(-45f, YolUstu, -3.5f);
-    static readonly Vector3 BisikletBaslangic = new Vector3(-36f, YolUstu, -6.2f);
+    // --- yol kesiti (yol ekseninden dışa doğru) ---
+    // | kaldırım 3 | park 3.3 | şerit 5 || şerit 5 | park 3.3 | kaldırım 3 |
+    // Paket araçları gerçeğin ~1.4 katı olduğu için şerit ve park genişlikleri de o oranda.
+    public const float SeritGenisligi = 5f;
+    public const float ParkGenisligi = 3.3f;
+    public const float KaldirimGenisligi = 3f;
+    public const float AsfaltYariGenislik = SeritGenisligi + ParkGenisligi;              // 8.3
+    public const float YolDisKenari = AsfaltYariGenislik + KaldirimGenisligi;           // 11.3
+    const float KaldirimUstu = 0.35f;                                                   // bordür yolun 15 cm üstünde
+    public const float KamyonSeritKonumu = 2.2f;      // kamyon şeridin sol (orta çizgiye yakın) tarafında
+    public const float BisikletSeritKonumu = 4.6f;    // bisikletli şeridin sağ kenarında, park eden araçların yanında
+
+    static readonly Vector3 KamyonBaslangic = new Vector3(-45f, YolUstu, -KamyonSeritKonumu);
+    static readonly Vector3 BisikletBaslangic = new Vector3(-36f, YolUstu, -BisikletSeritKonumu);
     const string KamyonPrefab = SehirKlasoru + "/Prefab/Vehicles/Vehicle with Separated Wheels/Vehicle_Container_color02_separate.prefab";
     static readonly Vector3 SoforKoltugu = new Vector3(-0.9f, 1.6f, 3.0f);   // kamyonun yerel ekseninde (sol direksiyon)
-    const float KaldirimMerkezi = 8.8f;     // yol ekseninden kaldırım ortasına uzaklık
+    const float KaldirimMerkezi = AsfaltYariGenislik + KaldirimGenisligi * 0.5f;   // yol ekseninden kaldırım ortasına
     const float BisikletOlcek = 0.65f;      // paket bisikleti ~1.5 kat büyük
 
     [MenuItem("KorNokta/2 - T kavsak ortamini kur")]
@@ -142,15 +154,8 @@ public static class KorNoktaSahneKurucu
         var binalar = Alt(kok, "Binalar");
         var dogal = Alt(kok, "Agaclar");
 
-        // yollar
-        Koy(SehirKlasoru + "/Prefab/Roads/Road T_Intersection_01.prefab", yollar, Vector3.zero, TKavsakAcisi);
-        for (int i = 1; i <= AnaYolUzunluk; i++)
-        {
-            Koy(SehirKlasoru + "/Prefab/Roads/Road Lane_01.prefab", yollar, new Vector3(i * Kare, 0, 0), AnaYolAcisi);
-            Koy(SehirKlasoru + "/Prefab/Roads/Road Lane_01.prefab", yollar, new Vector3(-i * Kare, 0, 0), AnaYolAcisi);
-        }
-        for (int i = 1; i <= YanYolUzunluk; i++)
-            Koy(SehirKlasoru + "/Prefab/Roads/Road Lane_01.prefab", yollar, new Vector3(0, 0, -i * Kare), YanYolAcisi);
+        // yollar: paket parçaları sabit genişlikte olduğu için yol kesiti burada ölçülü olarak kurulur
+        YolKur(yollar);
 
         // çimen zemin (yol olmayan kareler)
         int n = AnaYolUzunluk + 1;
@@ -169,7 +174,7 @@ public static class KorNoktaSahneKurucu
         var rnd = new System.Random(7);
         // Binalar ön cepheleri kaldırımın dış kenarından BinaGeriCekme kadar geride olacak şekilde dizilir
         // (merkezden hizalamak derin binaları yola taşırıyordu).
-        const float KaldirimDisKenari = Kare * 0.5f;
+        const float KaldirimDisKenari = YolDisKenari;
         const float BinaGeriCekme = 2f;
         void BinaSirasi(float bas, float son, bool kuzey)
         {
@@ -222,17 +227,17 @@ public static class KorNoktaSahneKurucu
         string lamba = SehirKlasoru + "/Prefab/Props/Props_Street Light.prefab";
         for (float x = -AnaYolUzunluk * Kare; x <= AnaYolUzunluk * Kare; x += 16f)
         {
-            Koy(lamba, lambalar, new Vector3(x, YolUstu, KaldirimMerkezi), 90f);
+            Koy(lamba, lambalar, new Vector3(x, KaldirimUstu, KaldirimMerkezi), 90f);
             // güney kaldırımı yan yolun ağzında kesik: köşeye lamba koyma (dönen kamyon çarpmasın)
-            if (Mathf.Abs(x + 8f) > 16f) Koy(lamba, lambalar, new Vector3(x + 8f, YolUstu, -KaldirimMerkezi), 270f);
+            if (Mathf.Abs(x + 8f) > YolDisKenari + 6f) Koy(lamba, lambalar, new Vector3(x + 8f, KaldirimUstu, -KaldirimMerkezi), 270f);
         }
         for (float z = -20f; z >= -YanYolUzunluk * Kare; z -= 16f)
         {
-            Koy(lamba, lambalar, new Vector3(-KaldirimMerkezi, YolUstu, z), 0f);
-            Koy(lamba, lambalar, new Vector3(KaldirimMerkezi, YolUstu, z - 8f), 180f);
+            Koy(lamba, lambalar, new Vector3(-KaldirimMerkezi, KaldirimUstu, z), 0f);
+            Koy(lamba, lambalar, new Vector3(KaldirimMerkezi, KaldirimUstu, z - 8f), 180f);
         }
         // kavşakta dur levhası (yan yoldan gelenler için)
-        Koy(SehirKlasoru + "/Prefab/Props/Props_Traffic Sign_stop.prefab", lambalar, new Vector3(KaldirimMerkezi, YolUstu, -12f), 180f);
+        Koy(SehirKlasoru + "/Prefab/Props/Props_Traffic Sign_stop.prefab", lambalar, new Vector3(KaldirimMerkezi, KaldirimUstu, -(YolDisKenari + 1f)), 180f);
 
         // park halindeki araçlar: sürüş rotalarını kapatmayan kaldırım kenarları
         //  - ana yolun kuzey kenarı (batıya giden şeridin sağı), kavşak çevresi boş
@@ -242,22 +247,35 @@ public static class KorNoktaSahneKurucu
         string aracKlasoru = SehirKlasoru + "/Prefab/Vehicles/Vehicle with Static Wheels/";
         string[] parkAraclari = { "Vehicle_Car_color01", "Vehicle_Car_color02", "Vehicle_Car_color03", "Vehicle_SUV_color01",
                                   "Vehicle_SUV_color02", "Vehicle_SUV_color03", "Vehicle_Pick up Truck_color01", "Vehicle_Pick up Truck_color02", "Vehicle_Taxi" };
-        const float ParkKenari = 4.9f;   // yol ekseninden park eden aracın merkezine
+        const float ParkKenari = SeritGenisligi + ParkGenisligi * 0.5f;   // park şeridinin ortası
         float ParkSirasi(float bas, float son, System.Func<float, Vector3> konum, float aci)
         {
             float t = bas;
             while (t < son)
             {
                 if (rnd.NextDouble() < 0.3) { t += 7f; continue; }   // arada boş park yerleri
-                Koy(aracKlasoru + parkAraclari[rnd.Next(parkAraclari.Length)] + ".prefab", parklar, konum(t), aci);
+                // sabit tekerlekli modellerin merkezi kaymış: gövdenin ortası park şeridinin ortasına gelsin
+                string aracYolu = aracKlasoru + parkAraclari[rnd.Next(parkAraclari.Length)] + ".prefab";
+                var sinir = Sinir(AssetDatabase.LoadAssetAtPath<GameObject>(aracYolu));
+                Vector3 kayma = Quaternion.Euler(0, aci, 0) * sinir.center;
+                kayma.y = 0f;
+                var hedef = konum(t) - kayma;
+                hedef.y = YolUstu - sinir.min.y;              // tekerlekler yola otursun
+                Koy(aracYolu, parklar, hedef, aci);
                 t += 7.5f + (float)rnd.NextDouble() * 1.5f;
             }
             return t;
         }
         float anaSon = AnaYolUzunluk * Kare;
-        ParkSirasi(-anaSon + 8f, -18f, x => new Vector3(x, YolUstu, ParkKenari), 270f);
-        ParkSirasi(18f, anaSon - 8f, x => new Vector3(x, YolUstu, ParkKenari), 270f);
-        ParkSirasi(18f, YanYolUzunluk * Kare - 8f, d => new Vector3(ParkKenari, YolUstu, -d), 0f);
+        float kavsakBosluk = YolDisKenari + 10f;   // kavşağın çevresi ve yaya geçitleri boş
+        // ana yol: kuzey kenar (batıya giden şeridin sağı) ve güney kenar (doğuya giden şeridin sağı)
+        ParkSirasi(-anaSon + 8f, -kavsakBosluk, x => new Vector3(x, YolUstu, ParkKenari), 270f);
+        ParkSirasi(kavsakBosluk, anaSon - 8f, x => new Vector3(x, YolUstu, ParkKenari), 270f);
+        ParkSirasi(-anaSon + 8f, -kavsakBosluk, x => new Vector3(x, YolUstu, -ParkKenari), 90f);
+        ParkSirasi(kavsakBosluk, anaSon - 8f, x => new Vector3(x, YolUstu, -ParkKenari), 90f);
+        // yan yol: iki kenar
+        ParkSirasi(kavsakBosluk, YanYolUzunluk * Kare - 8f, d => new Vector3(ParkKenari, YolUstu, -d), 0f);
+        ParkSirasi(kavsakBosluk, YanYolUzunluk * Kare - 8f, d => new Vector3(-ParkKenari, YolUstu, -d), 180f);
 
         // sis: yolların bittiği uç noktalar ufukta kaybolsun
         RenderSettings.fog = true;
@@ -372,6 +390,109 @@ public static class KorNoktaSahneKurucu
     // ---------------------------------------------------------------
     // yardımcılar
     // ---------------------------------------------------------------
+    // ---------------------------------------------------------------
+    // Yol kesiti: asfalt, şerit çizgileri, park şeridi çizgileri, kaldırımlar, yaya geçitleri.
+    // Ana yol X ekseninde, yan yol kavşaktan güneye.
+    // ---------------------------------------------------------------
+    static void YolKur(Transform yollar)
+    {
+        var asfalt = YolMat("Yol_Asfalt", new Color(0.23f, 0.24f, 0.26f), 0.15f);
+        var kaldirim = YolMat("Yol_Kaldirim", new Color(0.66f, 0.66f, 0.64f), 0.05f);
+        var bordur = YolMat("Yol_Bordur", new Color(0.8f, 0.8f, 0.78f), 0.05f);
+        var cizgi = YolMat("Yol_Cizgi", new Color(0.95f, 0.95f, 0.92f), 0.1f);
+
+        float A = AsfaltYariGenislik, D = YolDisKenari;
+        float anaUc = AnaYolUzunluk * Kare + Kare * 0.5f;      // ana yolun ucu
+        float yanUc = YanYolUzunluk * Kare + Kare * 0.5f;      // yan yolun ucu
+        const float cY = YolUstu + 0.005f;                    // çizgi yüksekliği
+
+        // asfalt
+        Blok(yollar, "Asfalt_Ana", new Vector3(0, YolUstu * 0.5f, 0), new Vector3(anaUc * 2f, YolUstu, A * 2f), asfalt);
+        Blok(yollar, "Asfalt_Yan", new Vector3(0, YolUstu * 0.5f, -(A + yanUc) * 0.5f), new Vector3(A * 2f, YolUstu, yanUc - A), asfalt);
+
+        // kaldırımlar (yolun 15 cm üstünde) + bordür taşı
+        float kY = KaldirimUstu * 0.5f;
+        void Kaldirim(string ad, Vector3 merkez, Vector3 boyut) => Blok(yollar, ad, merkez, boyut, kaldirim);
+        Kaldirim("Kaldirim_Kuzey", new Vector3(0, kY, (A + D) * 0.5f), new Vector3(anaUc * 2f, KaldirimUstu, D - A));
+        Kaldirim("Kaldirim_Guney_Bati", new Vector3(-(A + anaUc) * 0.5f, kY, -(A + D) * 0.5f), new Vector3(anaUc - A, KaldirimUstu, D - A));
+        Kaldirim("Kaldirim_Guney_Dogu", new Vector3((A + anaUc) * 0.5f, kY, -(A + D) * 0.5f), new Vector3(anaUc - A, KaldirimUstu, D - A));
+        Kaldirim("Kaldirim_Yan_Bati", new Vector3(-(A + D) * 0.5f, kY, -(D + yanUc) * 0.5f), new Vector3(D - A, KaldirimUstu, yanUc - D));
+        Kaldirim("Kaldirim_Yan_Dogu", new Vector3((A + D) * 0.5f, kY, -(D + yanUc) * 0.5f), new Vector3(D - A, KaldirimUstu, yanUc - D));
+        const float bG = 0.25f;   // bordür genişliği
+        Blok(yollar, "Bordur_Kuzey", new Vector3(0, kY + 0.01f, A + bG * 0.5f), new Vector3(anaUc * 2f, KaldirimUstu + 0.02f, bG), bordur);
+        Blok(yollar, "Bordur_Guney_Bati", new Vector3(-(A + anaUc) * 0.5f, kY + 0.01f, -A - bG * 0.5f), new Vector3(anaUc - A, KaldirimUstu + 0.02f, bG), bordur);
+        Blok(yollar, "Bordur_Guney_Dogu", new Vector3((A + anaUc) * 0.5f, kY + 0.01f, -A - bG * 0.5f), new Vector3(anaUc - A, KaldirimUstu + 0.02f, bG), bordur);
+        Blok(yollar, "Bordur_Yan_Bati", new Vector3(-A - bG * 0.5f, kY + 0.01f, -(A + yanUc) * 0.5f), new Vector3(bG, KaldirimUstu + 0.02f, yanUc - A), bordur);
+        Blok(yollar, "Bordur_Yan_Dogu", new Vector3(A + bG * 0.5f, kY + 0.01f, -(A + yanUc) * 0.5f), new Vector3(bG, KaldirimUstu + 0.02f, yanUc - A), bordur);
+
+        // çizgiler
+        var cizgiler = new GameObject("Cizgiler").transform;
+        cizgiler.SetParent(yollar, false);
+        float gecitBas = A + 1f, gecitGen = 4f;                 // yaya geçidi kavşağa bitişik
+        float cizgiBas = gecitBas + gecitGen + 1f;               // şerit çizgileri geçitten sonra başlar
+        // ana yol: kesikli orta çizgi + şerit/park ayırma çizgileri (iki yanda, kavşak hariç)
+        foreach (float yon in new[] { -1f, 1f })
+        {
+            for (float x = cizgiBas; x < anaUc - 2f; x += 9f)
+                Blok(cizgiler, "Orta", new Vector3(yon * (x + 2f), cY, 0), new Vector3(4f, 0.01f, 0.18f), cizgi);
+            float orta = yon * (cizgiBas + anaUc) * 0.5f, uzun = anaUc - cizgiBas;
+            Blok(cizgiler, "Park_Cizgisi_K", new Vector3(orta, cY, SeritGenisligi), new Vector3(uzun, 0.01f, 0.14f), cizgi);
+            Blok(cizgiler, "Park_Cizgisi_G", new Vector3(orta, cY, -SeritGenisligi), new Vector3(uzun, 0.01f, 0.14f), cizgi);
+        }
+        // yan yol
+        for (float z = cizgiBas; z < yanUc - 2f; z += 9f)
+            Blok(cizgiler, "Orta_Yan", new Vector3(0, cY, -(z + 2f)), new Vector3(0.18f, 0.01f, 4f), cizgi);
+        float yOrta = -(cizgiBas + yanUc) * 0.5f, yUzun = yanUc - cizgiBas;
+        Blok(cizgiler, "Park_Cizgisi_Yan_D", new Vector3(SeritGenisligi, cY, yOrta), new Vector3(0.14f, 0.01f, yUzun), cizgi);
+        Blok(cizgiler, "Park_Cizgisi_Yan_B", new Vector3(-SeritGenisligi, cY, yOrta), new Vector3(0.14f, 0.01f, yUzun), cizgi);
+        // yan yoldan çıkışta dur çizgisi (sağ şerit = doğu yarısı, kuzeye giden)
+        Blok(cizgiler, "Dur_Cizgisi", new Vector3(A * 0.5f, cY, -(gecitBas + gecitGen + 0.5f)), new Vector3(A, 0.01f, 0.45f), cizgi);
+
+        // yaya geçitleri: kavşağın batı, doğu ve güney ağzında
+        void Gecit(Vector3 merkez, bool xBoyunca)
+        {
+            // çizgiler yolun karşısına uzanır, aralarında boşluk
+            for (float t = -A + 0.6f; t <= A - 0.6f; t += 1.2f)
+            {
+                var p = xBoyunca ? new Vector3(merkez.x + t, cY, merkez.z) : new Vector3(merkez.x, cY, merkez.z + t);
+                var o = xBoyunca ? new Vector3(0.6f, 0.01f, gecitGen) : new Vector3(gecitGen, 0.01f, 0.6f);
+                Blok(cizgiler, "Gecit", p, o, cizgi);
+            }
+        }
+        float gm = gecitBas + gecitGen * 0.5f;
+        Gecit(new Vector3(-gm, 0, 0), false);
+        Gecit(new Vector3(gm, 0, 0), false);
+        Gecit(new Vector3(0, 0, -gm), true);
+    }
+
+    static void Blok(Transform ebeveyn, string ad, Vector3 merkez, Vector3 boyut, Material m)
+    {
+        var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = ad;
+        Object.DestroyImmediate(g.GetComponent<Collider>());   // zemin engel değil
+        g.transform.SetParent(ebeveyn, false);
+        g.transform.position = merkez;
+        g.transform.localScale = boyut;
+        var r = g.GetComponent<MeshRenderer>();
+        r.sharedMaterial = m;
+        g.isStatic = true;
+    }
+
+    static Material YolMat(string ad, Color renk, float parlaklik)
+    {
+        const string klasor = "Assets/Materials/Yol";
+        string yol = $"{klasor}/{ad}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+        if (m != null) return m;
+        if (!AssetDatabase.IsValidFolder("Assets/Materials")) AssetDatabase.CreateFolder("Assets", "Materials");
+        if (!AssetDatabase.IsValidFolder(klasor)) AssetDatabase.CreateFolder("Assets/Materials", "Yol");
+        m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        m.SetColor("_BaseColor", renk);
+        m.SetFloat("_Smoothness", parlaklik);
+        AssetDatabase.CreateAsset(m, yol);
+        return m;
+    }
+
     static Transform Alt(GameObject ebeveyn, string ad)
     {
         var g = new GameObject(ad);

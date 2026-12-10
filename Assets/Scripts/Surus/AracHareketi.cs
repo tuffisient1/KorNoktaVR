@@ -144,7 +144,7 @@ namespace KorNokta.Surus
             {
                 Vector3 hareket = yeniKonum - rb.position;
                 float mesafe = hareket.magnitude;
-                if (mesafe > 1e-5f && rb.SweepTest(hareket / mesafe, out var carpma, mesafe + 0.05f, QueryTriggerInteraction.Ignore))
+                if (mesafe > 1e-5f && GovdeSupur(hareket / mesafe, mesafe + 0.05f, out var carpma))
                 {
                     bool zemin = carpma.normal.y > 0.7f;
                     var digerRb = carpma.collider.attachedRigidbody;
@@ -171,6 +171,32 @@ namespace KorNokta.Surus
             rb.MovePosition(yeniKonum);
             rb.MoveRotation(yeniDonus);
             GorselGuncelle(yol);
+        }
+
+        // Yalnızca gövde kutusu (kökteki BoxCollider) süpürülür. Rigidbody.SweepTest tüm alt çarpışma
+        // kutularını (kör nokta hacmi, direksiyon tutma kutusu ...) da süpürdüğü için yanlış çarpma veriyordu.
+        BoxCollider govdeKutusu;
+        readonly RaycastHit[] carpmalar = new RaycastHit[16];
+
+        bool GovdeSupur(Vector3 yon, float mesafe, out RaycastHit enYakin)
+        {
+            enYakin = default;
+            if (govdeKutusu == null) govdeKutusu = GetComponent<BoxCollider>();
+            if (govdeKutusu == null) return rb.SweepTest(yon, out enYakin, mesafe, QueryTriggerInteraction.Ignore);
+
+            Vector3 merkez = rb.position + rb.rotation * govdeKutusu.center;
+            Vector3 yari = Vector3.Scale(govdeKutusu.size, transform.lossyScale) * 0.5f;
+            int n = Physics.BoxCastNonAlloc(merkez, yari, yon, carpmalar, rb.rotation, mesafe, ~0, QueryTriggerInteraction.Ignore);
+            bool bulundu = false;
+            float enKisa = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var h = carpmalar[i];
+                if (h.collider.attachedRigidbody == rb) continue;       // kendi parçaları
+                if (h.distance <= 0f) continue;                         // başlangıçta zaten temas (geri çekilebilsin)
+                if (h.distance < enKisa) { enKisa = h.distance; enYakin = h; bulundu = true; }
+            }
+            return bulundu;
         }
 
         /// <summary>Tekerlek, direksiyon, pedal gibi görsel parçaları günceller.</summary>
