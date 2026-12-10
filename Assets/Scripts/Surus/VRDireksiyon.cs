@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -23,10 +24,11 @@ namespace KorNokta.Surus
 
         /// <summary>-1 (sol) .. +1 (sağ)</summary>
         public float Deger => Mathf.Clamp(aci / Mathf.Max(maxAci, 1f), -1f, 1f) * (ters ? -1f : 1f);
-        public bool Tutuluyor => eller.Count > 0;
+        public bool Tutuluyor => eller.Count > 0 || testEli != null;
 
         XRSimpleInteractable etkilesim;
         readonly List<IXRSelectInteractor> eller = new List<IXRSelectInteractor>();
+        Transform testEli;         // yalnızca test: gerçek elin yerine geçen sanal nokta
         float aci;                 // birikmiş açı (derece)
         Vector2 oncekiYon;
         bool oncekiGecerli;
@@ -57,17 +59,19 @@ namespace KorNokta.Surus
 
         void Update()
         {
-            if (eller.Count == 0)
+            if (eller.Count == 0 && testEli == null)
             {
                 aci = Mathf.MoveTowards(aci, 0f, merkezeDonmeHizi * Time.deltaTime);
                 return;
             }
 
             Vector2 yon;
-            if (eller.Count >= 2)
-                yon = Duzlem(eller[1].transform.position) - Duzlem(eller[0].transform.position);
+            if (testEli != null)
+                yon = Duzlem(testEli.position);
+            else if (eller.Count >= 2)
+                yon = Duzlem(TutmaNoktasi(eller[1])) - Duzlem(TutmaNoktasi(eller[0]));
             else
-                yon = Duzlem(eller[0].transform.position);
+                yon = Duzlem(TutmaNoktasi(eller[0]));
 
             if (yon.sqrMagnitude < 0.0004f) { oncekiGecerli = false; return; }   // merkeze çok yakın
             if (oncekiGecerli)
@@ -78,6 +82,41 @@ namespace KorNokta.Surus
             }
             oncekiYon = yon;
             oncekiGecerli = true;
+        }
+
+        /// <summary>
+        /// Gözlüksüz test: sanal bir eli simidin tepesine koyar, sürücünün gözünden saat yönünde
+        /// "derece" kadar çevirir, bir süre tutar ve bırakır. Gerçek tutmayla aynı hesap yolunu kullanır.
+        /// </summary>
+        public void TestCevir(float derece = 90f, float sure = 1f, float tut = 2f) => StartCoroutine(TestRutini(derece, sure, tut));
+
+        IEnumerator TestRutini(float derece, float sure, float tut)
+        {
+            var el = new GameObject("TestEli").transform;
+            el.SetParent(transform, false);
+            float r = 0.24f;
+            el.localPosition = new Vector3(0, r, 0);
+            testEli = el; oncekiGecerli = false;
+            for (float t = 0; t < sure; t += Time.deltaTime)
+            {
+                float a = Mathf.Lerp(0f, derece, t / sure) * Mathf.Deg2Rad;   // saat yönü: tepeden sağa
+                el.localPosition = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0) * r;
+                yield return null;
+            }
+            float son = derece * Mathf.Deg2Rad;
+            el.localPosition = new Vector3(Mathf.Sin(son), Mathf.Cos(son), 0) * r;
+            yield return new WaitForSeconds(tut);
+            Debug.Log($"[KorNokta] Direksiyon testi: {derece} derece cevrildi -> Deger {Deger:0.00}");
+            testEli = null; oncekiGecerli = false;
+            Destroy(el.gameObject);
+        }
+
+        // XRI tutma noktası: elle yakından tutunca elin yeri, ışınla uzaktan tutunca ışının ucu.
+        // Böylece direksiyon hem yakından hem uzaktan tutularak çevrilebilir.
+        Vector3 TutmaNoktasi(IXRSelectInteractor el)
+        {
+            var t = el.GetAttachTransform(etkilesim);
+            return t != null ? t.position : el.transform.position;
         }
 
         // dünya konumunu direksiyon düzlemine (yerel XY) izdüşür

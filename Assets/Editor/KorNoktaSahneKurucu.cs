@@ -103,7 +103,7 @@ public static class KorNoktaSahneKurucu
     //    Bisikletli ana yolun sağ kenarından düz devam eder -> klasik "sağa dönüş" kazası.
     // ---------------------------------------------------------------
     const float Kare = 20f;                 // yol parçası boyutu (m)
-    public static float TKavsakAcisi = 0f;  // görsel kontrolden sonra ayarlanır
+    public static float TKavsakAcisi = 180f; // kaldırımı kesik taraf güneye (yan yola) baksın
     public static float AnaYolAcisi = 90f;
     public static float YanYolAcisi = 0f;
     const int AnaYolUzunluk = 4;            // kavşağın her iki yanında kaç parça
@@ -163,24 +163,34 @@ public static class KorNoktaSahneKurucu
         foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { SehirKlasoru + "/Prefab/Buildings" }))
             binaYollari.Add(AssetDatabase.GUIDToAssetPath(guid));
         var rnd = new System.Random(7);
-        float BinaSirasi(float bas, float son, System.Func<float, Vector3> konum, float aci)
+        // Binalar ön cepheleri kaldırımın dış kenarından BinaGeriCekme kadar geride olacak şekilde dizilir
+        // (merkezden hizalamak derin binaları yola taşırıyordu).
+        const float KaldirimDisKenari = Kare * 0.5f;
+        const float BinaGeriCekme = 2f;
+        void BinaSirasi(float bas, float son, bool kuzey)
         {
+            float aci = kuzey ? 180f : 0f;
+            var don = Quaternion.Euler(0, aci, 0);
             float t = bas;
-            while (t < son)
+            int deneme = 0;
+            while (t < son && deneme++ < 200)
             {
                 var yol = binaYollari[rnd.Next(binaYollari.Count)];
-                var p = AssetDatabase.LoadAssetAtPath<GameObject>(yol);
-                var b = Sinir(p);
-                float en = (Mathf.Abs(Mathf.Sin(aci * Mathf.Deg2Rad)) > 0.5f ? b.size.z : b.size.x);
-                if (t + en > son) break;
-                var g = Koy(yol, binalar, konum(t + en * 0.5f), aci);
+                var b = Sinir(AssetDatabase.LoadAssetAtPath<GameObject>(yol));
+                Vector3 merkez = don * b.center;            // döndürülmüş merkez kayması
+                float en = b.size.x, derin = b.size.z;
+                if (t + en > son) { t += 1f; continue; }   // sığmadıysa başka bina dene
+                float x = t + en * 0.5f - merkez.x;
+                float z = kuzey
+                    ? (KaldirimDisKenari + BinaGeriCekme) + derin * 0.5f - merkez.z
+                    : -(KaldirimDisKenari + BinaGeriCekme) - derin * 0.5f - merkez.z;
+                Koy(yol, binalar, new Vector3(x, 0, z), aci);
                 t += en + 2f;
             }
-            return t;
         }
-        BinaSirasi(-n * Kare, n * Kare, t => new Vector3(t, 0, 24f), 180f);       // kuzey sıra, yola bakar
-        BinaSirasi(-n * Kare, -14f, t => new Vector3(t, 0, -24f), 0f);            // güney-batı sıra
-        BinaSirasi(14f, n * Kare, t => new Vector3(t, 0, -24f), 0f);              // güney-doğu sıra
+        BinaSirasi(-n * Kare, n * Kare, true);                                   // kuzey sıra, yola bakar
+        BinaSirasi(-n * Kare, -(KaldirimDisKenari + BinaGeriCekme), false);      // güney-batı sıra
+        BinaSirasi(KaldirimDisKenari + BinaGeriCekme, n * Kare, false);          // güney-doğu sıra
 
         // ağaçlar: binaların arkasındaki alanlar ve yan yolun iki yanı
         string[] agaclar = { "Natures_Fir Tree", "Natures_Fir Tree", "Natures_Big Tree", "Natures_Cube Tree", "Natures_Bush_02", "Natures_Bush_01" };
