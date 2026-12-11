@@ -337,7 +337,7 @@ public static class KorNoktaSurusKurucu
                     var c = Undo.AddComponent<CapsuleCollider>(n.gameObject);
                     c.radius = 0.35f; c.height = b.size.y; c.center = new Vector3(0, b.size.y * 0.5f, 0); sayi++;
                 }
-                else if (grup.name == "Sokak_Lambalari")
+                else if (grup.name == "Sokak_Lambalari" || grup.name == "Trafik_Isiklari")
                 {
                     var c = Undo.AddComponent<BoxCollider>(n.gameObject);
                     c.center = new Vector3(0, b.size.y * 0.5f, 0); c.size = new Vector3(0.3f, b.size.y, 0.3f); sayi++;
