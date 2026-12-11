@@ -7,19 +7,6 @@ Ana sahne: `Assets/Scenes/KorNokta_AnaSahne.unity`
 
 ---
 
-## Çalışma düzeni (herkes)
-
-1. Unity'yi açmadan önce GitHub Desktop'ta **Fetch origin → Pull origin**.
-2. İş bitince **Commit → Push origin**.
-3. **Aynı anda iki kişi ana sahneyi değiştirmesin.** Sahne dosyası birleştirilemez, birinin emeği gider.
-   Kendi işinizi önce kendi test sahnenizde (ör. `Assets/Scenes/Test_Ogrenci3.unity`) ya da prefab'ta yapın,
-   ana sahneye eklemeden önce grupta haber verin.
-4. Herkes aynı Unity sürümünü kullansın (6000.3.28f1).
-
-> GitHub Desktop bazen değişiklikleri göstermez ("No local changes"). **Fetch origin**'e basmak ya da uygulamayı kapatıp açmak düzeltiyor.
-
----
-
 ## Gözlüksüz test (klavye ve fare)
 
 Play'e basınca sol üstte tuş rehberi çıkar (H ile gizlenir).
@@ -37,7 +24,7 @@ Play'e basınca sol üstte tuş rehberi çıkar (H ile gizlenir).
 
 XR Device Simulator ile test: menüden **KorNokta → Test - XR Device Simulator ekle-kaldir**.
 Simülatör açıkken Tab/R'yi simülatör kullanır; o zaman **F1** rol değiştir, **F2** başa al, **F4** direksiyon testi.
-**GitHub'a göndermeden önce simülatörü aynı menüyle kaldırın.**
+Simülatör aynı menüyle kaldırılır.
 
 ## VR kontrolleri
 
@@ -60,9 +47,7 @@ Simülatör açıkken Tab/R'yi simülatör kullanır; o zaman **F1** rol değiş
 | 5 - Goruntu kalitesini iyilestir | MSAA 4x, doku filtreleri |
 | Gorunum - ... / Teshis - ... | Sahne kamerasını hazır açılara alır |
 
-> ⚠️ **Menü 2 `Ortam` nesnesini, menü 4 `Kabin_Ic`, `Gidon_Tutma`, `Rotalar` ve XR Rig'i silip yeniden kurar.**
-> Bunların içinde elle yaptığınız değişiklikler kaybolur. Kendi nesnelerinizi bunların **dışına** koyun
-> ya da değişikliği kurulum koduna (`Assets/Editor/`) ekleyin.
+Not: Menü 2 `Ortam` nesnesini, menü 4 `Kabin_Ic`, `Gidon_Tutma`, `Rotalar` ve XR Rig'i yeniden kurar; bunların içindeki elle yapılmış değişiklikler korunmaz.
 
 Yol ölçüleri (`KorNoktaSahneKurucu.cs` başında): kaldırım 3 m | park 3.3 m | şerit 5 m | şerit 5 m | park 3.3 m | kaldırım 3 m.
 Paket araçları gerçeğin ~1.4 katı olduğu için ölçüler de o oranda.
@@ -89,7 +74,7 @@ otomatik kamyon dönmeden önce sinyal verir.
 
 ---
 
-## Kod arayüzü (ekibin kullanacağı kısımlar)
+## Kod arayüzü
 
 Kodlar: `Assets/Scripts/Surus/` · namespace `KorNokta.Surus`
 
@@ -162,5 +147,5 @@ Rota, `Rotalar` altındaki nesnenin çocuklarıdır (sırayla). Kavşakta buluş
 |---|---|
 | `Assets/Scripts/Surus/` | Sürüş, girdi (klavye / VR / otomatik), direksiyon, sinyal, rol yöneticisi, kenar karartma, titreşim |
 | `Assets/Editor/` | KorNokta menüsü (sahne kurulum araçları) |
-| `Assets/SimplePoly City - Low Poly Assets/`, `Assets/Models/Bicycle Models/` | Asset Store paketleri (ücretsiz). **Depo gizli kalmalı.** |
+| `Assets/SimplePoly City - Low Poly Assets/`, `Assets/Models/Bicycle Models/` | Asset Store paketleri (ücretsiz) |
 | `Assets/Samples/XR Interaction Toolkit/` | XRI Starter Assets ve XR Device Simulator |
