@@ -126,6 +126,9 @@ public static class KorNoktaSahneKurucu
     // ana yol üzerinde ışıklı yaya geçitleri (kavşaktan uzakta, görüntü için)
     static readonly float[] IsikliGecitler = { -100f, 70f };
     const float GecitGenisligi = 4f;
+    // küçük trafik ışığının yüzü yerel +Z yönünde varsayılır; görsel kontrolden sonra gerekirse 180 eklenir
+    const float IsikYuzuDogu = 270f;   // yüz -X'e (batıdan gelen sürücüye) bakar
+    const float IsikYuzuBati = 90f;    // yüz +X'e (doğudan gelen sürücüye) bakar
     static bool GecitYakini(float x, float pay) { foreach (var g in IsikliGecitler) if (Mathf.Abs(x - g) < pay) return true; return false; }
 
     public const float KamyonSeritKonumu = 2.2f;      // kamyon şeridin sol (orta çizgiye yakın) tarafında
@@ -244,15 +247,16 @@ public static class KorNoktaSahneKurucu
         // kavşakta dur levhası (yan yoldan gelenler için)
         Koy(SehirKlasoru + "/Prefab/Props/Props_Traffic Sign_stop.prefab", lambalar, new Vector3(KaldirimMerkezi, KaldirimUstu, -(YolDisKenari + 1f)), 180f);
 
-        // ışıklı yaya geçitleri: her yön için tek trafik ışığı, gelen trafiğin sağında ve geçitten önce;
-        // kolu yolun üstüne uzanır (çevresine sokak lambası konmaz, kalabalık olmasın)
+        // ışıklı yaya geçitleri: her yön için tek trafik ışığı (lambaları dikey dizili küçük model),
+        // gelen trafiğin sağında, kaldırımın yol kenarında ve geçitten önce; yüzü gelen sürücüye dönük
         var isiklar = Alt(kok, "Trafik_Isiklari");
-        string buyukIsik = SehirKlasoru + "/Prefab/Props/Props_Traffic Signal_big.prefab";
+        string isik = SehirKlasoru + "/Prefab/Props/Props_Traffic Signal_small.prefab";
+        float kenar = AsfaltYariGenislik + 0.7f;
         foreach (var g in IsikliGecitler)
         {
             float d = GecitGenisligi * 0.5f + 2.5f;
-            Koy(buyukIsik, isiklar, new Vector3(g + d, KaldirimUstu, KaldirimMerkezi), 90f);     // batıya gidenler için (kuzey kaldırım)
-            Koy(buyukIsik, isiklar, new Vector3(g - d, KaldirimUstu, -KaldirimMerkezi), 270f);   // doğuya gidenler için (güney kaldırım)
+            Koy(isik, isiklar, new Vector3(g - d, KaldirimUstu, -kenar), IsikYuzuDogu);   // doğuya gidenler (batıdan gelir)
+            Koy(isik, isiklar, new Vector3(g + d, KaldirimUstu, kenar), IsikYuzuBati);    // batıya gidenler (doğudan gelir)
         }
 
         // park halindeki araçlar: sürüş rotalarını kapatmayan kaldırım kenarları
