@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.IO;
 using System.Text;
 using UnityEditor;
@@ -470,14 +470,16 @@ public static class KorNoktaSahneKurucu
                 Blok(cizgiler, "Park_Cizgisi_G", new Vector3(orta, cY, -SeritGenisligi), new Vector3(uzun, 0.01f, 0.14f), cizgi);
             }
         }
-        // yan yol
-        for (float z = cizgiBas; z < yanUc - 2f; z += 9f)
+        // ana yolun orta şeridi kavşak boyunca da devam eder; kuzey park çizgisi kesilmez (yan yol yalnızca güneyde)
+        foreach (float x in new[] { -8.15f, 0f, 8.15f })
+            Blok(cizgiler, "Orta", new Vector3(x, cY, 0), new Vector3(4f, 0.01f, 0.18f), cizgi);
+        Blok(cizgiler, "Park_Cizgisi_K", new Vector3(0, cY, SeritGenisligi), new Vector3(cizgiBas * 2f, 0.01f, 0.14f), cizgi);
+        // yan yol: orta çizgi geçitten 3 m geride başlar
+        for (float z = cizgiBas + 3f; z < yanUc - 2f; z += 9f)
             Blok(cizgiler, "Orta_Yan", new Vector3(0, cY, -(z + 2f)), new Vector3(0.18f, 0.01f, 4f), cizgi);
         float yOrta = -(cizgiBas + yanUc) * 0.5f, yUzun = yanUc - cizgiBas;
         Blok(cizgiler, "Park_Cizgisi_Yan_D", new Vector3(SeritGenisligi, cY, yOrta), new Vector3(0.14f, 0.01f, yUzun), cizgi);
         Blok(cizgiler, "Park_Cizgisi_Yan_B", new Vector3(-SeritGenisligi, cY, yOrta), new Vector3(0.14f, 0.01f, yUzun), cizgi);
-        // yan yoldan çıkışta dur çizgisi (sağ şerit = doğu yarısı, kuzeye giden)
-        Blok(cizgiler, "Dur_Cizgisi", new Vector3(A * 0.5f, cY, -(gecitBas + gecitGen + 0.5f)), new Vector3(A, 0.01f, 0.45f), cizgi);
 
         // yaya geçitleri: kavşağın batı, doğu ve güney ağzında
         void Gecit(Vector3 merkez, bool xBoyunca)

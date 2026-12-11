@@ -32,7 +32,7 @@ namespace KorNokta.Gorunum
                 Vector3 s = r.transform.lossyScale;
                 var blok = new MaterialPropertyBlock();
                 r.GetPropertyBlock(blok);
-                blok.SetVector("_BaseMap_ST", new Vector4(Mathf.Max(0.01f, s.z / metre), Mathf.Max(0.01f, s.x / metre), 0f, 0f));
+                blok.SetVector("_BaseMap_ST", new Vector4(Mathf.Max(0.01f, s.x / metre), Mathf.Max(0.01f, s.z / metre), 0f, 0f));
                 r.SetPropertyBlock(blok);
             }
         }

@@ -46,7 +46,7 @@ public static class KorNoktaGercekci
         if (phAsfalt != null)
         {
             // Poly Haven fotoğraf dokuları (CC0)
-            Malzeme("Assets/Materials/Yol/Yol_Asfalt.mat", phAsfalt, T("Asfalt/asphalt_02_nor_gl_2k.jpg"), 0.15f, 1f, T("Asfalt/asphalt_02_ao_2k.jpg"), new Color(0.78f, 0.78f, 0.80f));
+            Malzeme("Assets/Materials/Yol/Yol_Asfalt.mat", phAsfalt, T("Asfalt/asphalt_02_nor_gl_2k.jpg"), 0.15f, 1f, T("Asfalt/asphalt_02_ao_2k.jpg"), new Color(0.92f, 0.92f, 0.94f));
             var kd = T("Kaldirim/concrete_pavement_diff_2k.jpg");
             var kn = T("Kaldirim/concrete_pavement_nor_gl_2k.jpg");
             var ka = T("Kaldirim/concrete_pavement_ao_2k.jpg");
@@ -346,7 +346,7 @@ public static class KorNoktaGercekci
         renk.saturation.Override(-22f);
 
         var wb = Bilesen<WhiteBalance>(p);
-        wb.temperature.Override(6f);
+        wb.temperature.Override(0f);
 
         EditorUtility.SetDirty(p);
     }

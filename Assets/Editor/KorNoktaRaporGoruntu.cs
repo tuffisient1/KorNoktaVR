@@ -77,6 +77,26 @@ public static class KorNoktaRaporGoruntu
             if (rig != null) rig.SetActive(rigAcik);
         }
         Debug.Log("[KorNokta] Rapor goruntuleri kaydedildi: " + klasor);
+        Ek(klasor);
+    }
+
+    // Teşhis açıları: kavşak tepeden, kamyon önden/arkadan, kabin içi gösterge
+    static void Ek(string klasor)
+    {
+        Cek(klasor, "11_kavsak_tepeden", new Vector3(0f, 45f, -8f), Quaternion.Euler(90f, 0f, 0f), 60);
+        var kamyon = GameObject.Find("Kamyon_Sistemi");
+        if (kamyon == null) return;
+        var t = kamyon.transform;
+        Vector3 on = t.position + t.forward * 11f + Vector3.up * 2.2f - t.right * 2.5f;
+        Cek(klasor, "12_kamyon_on", on, Quaternion.LookRotation(t.position + Vector3.up * 1.5f - on), 50);
+        Vector3 ar = t.position - t.forward * 10f + Vector3.up * 2.2f + t.right * 2.5f;
+        Cek(klasor, "13_kamyon_arka", ar, Quaternion.LookRotation(t.position + Vector3.up * 1.5f - ar), 50);
+        var koltuk = Bul(t, "Sofor_Koltugu");
+        if (koltuk != null)
+        {
+            Vector3 g = koltuk.position + Vector3.up * 1.15f;
+            Cek(klasor, "14_gosterge", g, Quaternion.LookRotation(t.forward - Vector3.up * 0.9f), 60);
+        }
     }
 
     static Transform Bul(Transform kok, string ad)
@@ -100,7 +120,10 @@ public static class KorNoktaRaporGoruntu
 
         var rt = new RenderTexture(En, Boy, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 8 };
         kam.targetTexture = rt;
+        bool async = ShaderUtil.allowAsyncCompilation;
+        ShaderUtil.allowAsyncCompilation = false;   // yeni malzemeler çekimde görünmez kalmasın
         kam.Render();
+        ShaderUtil.allowAsyncCompilation = async;
 
         var onceki = RenderTexture.active;
         RenderTexture.active = rt;

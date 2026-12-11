@@ -34,14 +34,14 @@ public static class KorNoktaBinalar
         if (tugla == null) { tugla = kit; tuglaN = kitN; }
         return new[]
         {
-            V("Cephe_Krem", siva, sivaN, new Color(0.93f, 0.88f, 0.76f), 1f),
-            V("Cephe_AcikGri", siva, sivaN, new Color(0.76f, 0.76f, 0.74f), 1f),
-            V("Cephe_Tugla", tugla, tuglaN, new Color(0.92f, 0.88f, 0.86f), 1f),
-            V("Cephe_Sari", siva, sivaN, new Color(0.93f, 0.84f, 0.60f), 1f),
-            V("Cephe_GriMavi", siva, sivaN, new Color(0.66f, 0.71f, 0.76f), 1f),
-            V("Cephe_Kahve", kit, kitN, new Color(0.78f, 0.72f, 0.68f), 1f),
-            V("Cephe_Bej", siva, sivaN, new Color(0.85f, 0.77f, 0.66f), 1f),
-            V("Cephe_Beyaz", siva, sivaN, new Color(0.95f, 0.95f, 0.93f), 1f),
+            V("Cephe_Krem", siva, sivaN, new Color(1.00f, 0.95f, 0.84f), 1f),
+            V("Cephe_Beyaz", siva, sivaN, new Color(1.00f, 1.00f, 0.98f), 1f),
+            V("Cephe_Sari", siva, sivaN, new Color(1.00f, 0.90f, 0.66f), 1f),
+            V("Cephe_Seftali", siva, sivaN, new Color(1.00f, 0.82f, 0.70f), 1f),
+            V("Cephe_Pembe", siva, sivaN, new Color(0.98f, 0.84f, 0.82f), 1f),
+            V("Cephe_AcikYesil", siva, sivaN, new Color(0.84f, 0.93f, 0.80f), 1f),
+            V("Cephe_AcikMavi", siva, sivaN, new Color(0.82f, 0.90f, 0.98f), 1f),
+            V("Cephe_Tugla", tugla, tuglaN, new Color(1.00f, 0.95f, 0.92f), 1f),
         };
     }
 
@@ -217,7 +217,12 @@ public static class KorNoktaBinalar
         float genislik = Mathf.Abs(Vector3.Dot(s.size, sag));
         float derinlik = Mathf.Abs(Vector3.Dot(s.size, on));
         int sutun = Mathf.Max(2, Mathf.FloorToInt(genislik / Modul));
-        int kat = Mathf.Clamp(Mathf.RoundToInt(s.size.y / Kat) + (sira * 7 % 3) - 1, 2, 7);
+        // her 6 parselden biri küçük meydan: çim, saksılar, bank, çalı
+        if (sira % 6 == 4) { KorNoktaSokakEsyalari.Meydan(kok, ad, s, on, sag); return; }
+        int[] katDesen = { 4, 2, 5, 3, 6, 2, 4, 3, 5, 1, 4, 2 };
+        int kat = katDesen[sira % katDesen.Length];
+        bool dukkan = sira % 3 != 1;
+        Material tente = KorNoktaSokakEsyalari.TenteMat(sira);
         aktifSiva = varyantlar[varyantSirasi[sira % varyantSirasi.Length]];
         float W = sutun * Modul, H = kat * Kat + 0.75f;
         float D = Mathf.Max(6f, derinlik);
@@ -260,7 +265,15 @@ public static class KorNoktaBinalar
             for (int k = 0; k < kat; k++)
             {
                 Vector3 p = x + Vector3.up * (0.75f + k * Kat);
-                if (k == 0)
+                if (k == 0 && dukkan)
+                {
+                    // zemin katta camlı dükkân cepheleri ve tenteler
+                    string v = (i % 2 == 0) ? "3" : "4";
+                    Koy(bina, "wall_door_window_small_0" + v, p, yuva);
+                    Koy(bina, "door_window_small_0" + v, p, yuva);
+                    KorNoktaSokakEsyalari.Tente(bina, x + sag * (ters ? -1.5f : 1.5f) + Vector3.up * 3.65f, on, sag, tente);
+                }
+                else if (k == 0)
                 {
                     if (i == kapi) { Koy(bina, "wall_door_centered_large_01", p, yuva); Koy(bina, "door_centered_large_01", p, yuva); }
                     else { Koy(bina, "wall_window_centered_large_01", p, yuva); Koy(bina, "window_centered_large_01", p, yuva); }
