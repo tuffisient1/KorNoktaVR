@@ -34,6 +34,12 @@ namespace KorNokta.Surus
 
         /// <summary>Engele çarpınca (çarpılan nesne, çarpma hızı m/s).</summary>
         public event System.Action<Collider, float> EngeleCarpti;
+        /// <summary>
+        /// Başka bir araca (kamyon ↔ bisiklet) çarpınca: (çarpılan araç, çarpma hızı m/s).
+        /// Kaza algılama / replay (Öğrenci 3) bu olayı dinleyebilir. Araçlar birbirinin içinden geçmez, durur.
+        /// </summary>
+        public event System.Action<AracHareketi, float> AracaCarpti;
+        public static event System.Action<AracHareketi, AracHareketi, float> HerhangiBirAracCarpismasi;   // (çarpan, çarpılan, hız)
         float geriBekleme, sonCarpmaZamani = -10f;
 
         // --- dışarıya açık durum (puanlama, replay, UI için) ---
@@ -149,6 +155,24 @@ namespace KorNokta.Surus
                     bool zemin = carpma.normal.y > 0.7f;
                     var digerRb = carpma.collider.attachedRigidbody;
                     bool baskaArac = digerRb != null && digerRb.GetComponent<AracHareketi>() != null;
+                    if (!zemin && baskaArac)
+                    {
+                        // araç-araç: içinden geçme, dur ve kazayı bildir
+                        float carpmaHizi = Mathf.Abs(Hiz);
+                        Hiz = 0f; geriBekleme = 0f;
+                        if (Time.time - sonCarpmaZamani > 1f)
+                        {
+                            sonCarpmaZamani = Time.time;
+                            var diger = digerRb.GetComponent<AracHareketi>();
+                            Debug.Log($"[KorNokta] {name} araca carpti: {diger.name} hiz {carpmaHizi * 3.6f:0} km/s", this);
+                            AracaCarpti?.Invoke(diger, carpmaHizi);
+                            HerhangiBirAracCarpismasi?.Invoke(this, diger, carpmaHizi);
+                            if (RolYoneticisi.Ornek != null && (RolYoneticisi.Ornek.OyuncuAraci == this || RolYoneticisi.Ornek.OyuncuAraci == diger))
+                                Titresim.Hepsine(1f, 0.4f);
+                        }
+                        GorselGuncelle(0f);
+                        return;
+                    }
                     if (!zemin && !baskaArac)
                     {
                         float carpmaHizi = Mathf.Abs(Hiz);
