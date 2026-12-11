@@ -90,6 +90,8 @@ public static class KorNoktaRaporGoruntu
     {
         var go = new GameObject("_RaporKamerasi") { hideFlags = HideFlags.HideAndDontSave };
         var kam = go.AddComponent<Camera>();
+        var ekd = go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        ekd.renderPostProcessing = true;
         go.transform.SetPositionAndRotation(konum, yon);
         kam.fieldOfView = fov;
         kam.nearClipPlane = 0.05f;
