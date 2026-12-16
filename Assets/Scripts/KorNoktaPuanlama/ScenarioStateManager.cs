@@ -64,7 +64,8 @@ public class ScenarioStateManager : MonoBehaviour
                 rolYoneticisi.SenaryoSifirlandi += OnScenarioReset;
         }
 
-        if (rolYoneticisi != null && (!hasInitializedRole || rolYoneticisi.AktifRol != lastSyncedRole))
+        //if (rolYoneticisi != null && (!hasInitializedRole || rolYoneticisi.AktifRol != lastSyncedRole)) degistirildi
+        if (currentState != SimulationState.MainMenu && rolYoneticisi != null && (!hasInitializedRole || rolYoneticisi.AktifRol != lastSyncedRole))
         {
             SyncWithRolYoneticisi(rolYoneticisi.AktifRol, resetScore: true);
         }

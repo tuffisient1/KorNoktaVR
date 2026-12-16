@@ -35,6 +35,7 @@ namespace KorNokta.Surus
         public Rol baslangicRolu = Rol.KamyonSoforu;
         [Tooltip("Diğer araç, kullanıcı hareket etmeye başlayınca yola çıkar")] public bool oyuncuyuBekle = true;
         public bool testTuslari = true;
+        public bool menudeBasla = true; // eklendi
 
         [Header("Koltuğa hizalama")]
         [Tooltip("Şoförün gözünün koltuk noktasından yüksekliği (m)")] public float kamyonGozYuksekligi = 1.15f;
@@ -57,11 +58,30 @@ namespace KorNokta.Surus
         {
             Ornek = this;
             if (GetComponent<TusRehberi>() == null) gameObject.AddComponent<TusRehberi>();   // gözlüksüz testte ekran rehberi
-            if (GetComponent<MasaustuBakis>() == null) gameObject.AddComponent<MasaustuBakis>(); // gözlüksüz testte fareyle bakış
+            var bakis = GetComponent<MasaustuBakis>();
+            if (bakis == null) bakis = gameObject.AddComponent<MasaustuBakis>(); // gözlüksüz testte fareyle bakış
+            if (menudeBasla) bakis.enabled = false; // Menüdeyken farenin ekranı kavrayıp döndürmesini kapat
+            //Ornek = this;
+            //if (GetComponent<TusRehberi>() == null) gameObject.AddComponent<TusRehberi>();   // gözlüksüz testte ekran rehberi
+            //if (GetComponent<MasaustuBakis>() == null) gameObject.AddComponent<MasaustuBakis>(); // gözlüksüz testte fareyle bakış
         }
-        void OnDestroy() { if (Ornek == this) Ornek = null; }
-        void Start() => RolSec(baslangicRolu);
 
+        void OnDestroy() { if (Ornek == this) Ornek = null; }
+        //void OnDestroy() { if (Ornek == this) Ornek = null; }
+        //void Start() => RolSec(baslangicRolu); degistirildi: 
+        void Start()
+        {
+            if (menudeBasla)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            else
+            {
+                RolSec(baslangicRolu);
+            }
+        }
+        //{ if (!menudeBasla) RolSec(baslangicRolu); }
         void OnEnable()
         {
             // sol kontrolcünün menü tuşu: kafayı koltuğa yeniden hizala
@@ -112,6 +132,8 @@ namespace KorNokta.Surus
         public void RolSec(Rol rol)
         {
             AktifRol = rol;
+            var bakis = GetComponent<MasaustuBakis>();
+            if (bakis != null) bakis.enabled = true; // Sürüş başlayınca fareyle bakışı aç
             var oyuncu = Baglanti(rol);
             var diger = Baglanti(Diger(rol));
 
@@ -159,6 +181,7 @@ namespace KorNokta.Surus
 
         void Update()
         {
+        
             if (!digerBasladi && OyuncuAraci != null && OyuncuAraci.HizKmh > 2f) DigeriBaslat();
 
             if (!testTuslari || Keyboard.current == null) return;
