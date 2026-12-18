@@ -1,7 +1,9 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Unity.XR.CoreUtils;
 using KorNokta.Surus;
+using KorNokta.AynaReplay;
 
 namespace KorNokta.UI
 {
@@ -14,6 +16,7 @@ namespace KorNokta.UI
         public RolYoneticisi rolYoneticisi;
         public ScenarioStateManager scenarioManager;
         public BehaviorScoreManager scoreManager;
+        public TutorialYoneticisi tutorialYoneticisi;
 
         [Header("VR Menü Konumu")]
         [Tooltip("Oyuncunun menüdeyken duracağı sabit nokta (boş GameObject)")]
@@ -35,6 +38,26 @@ namespace KorNokta.UI
         public SenaryoTuru seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
         public Rol seciliRol = Rol.KamyonSoforu;
 
+        private CrashInfo sonKaza; // <-- EKLENDİ: Replay'den gelen gerçek kaza bilgisini tutar
+
+        private void OnEnable()
+        {
+            CrashReplayManager.OnReplayFinished += ReplayBitti;
+        }
+
+        private void OnDisable()
+        {
+            CrashReplayManager.OnReplayFinished -= ReplayBitti;
+        }
+
+        private void ReplayBitti(CrashInfo info)
+        {
+            if (panelPuanKarti != null && panelPuanKarti.activeSelf) return;
+            sonKaza = info; // <-- EKLENDİ
+            Debug.Log("[MENÜ] Replay bitti -> Puan Kartı açılıyor.");
+            PuanKartiniGoster();
+        }
+
         private void Start()
         {
             if (rolYoneticisi == null) rolYoneticisi = RolYoneticisi.Ornek;
@@ -45,7 +68,6 @@ namespace KorNokta.UI
         public void Buton_TutorialSec()
         {
             seciliMod = OyunModu.Tutorial;
-            // Tutorial doğrudan kamyon kabininde başlar, otomatik trafik kapalı kalır
             seciliRol = Rol.KamyonSoforu;
             SenaryoyuBaslat();
         }
@@ -85,31 +107,43 @@ namespace KorNokta.UI
         // --- SENARYOYU BAŞLATMA ---
         public void SenaryoyuBaslat()
         {
+            sonKaza = null; // <-- EKLENDİ: Yeni denemede eski kaza kaydı kalmasın
             TumPanelleriKapat();
 
-            // 1) Eğitim veya Tutorial ise kör noktalar görünür, Sınavda gizli
             bool korNoktalarGorunur = (seciliMod != OyunModu.Sinav);
             if (scenarioManager != null)
                 scenarioManager.SetTrainingMode(korNoktalarGorunur);
 
-            // 2) Tutorial'da diğer araç otomatik çıkmasın
             if (rolYoneticisi != null)
             {
-                rolYoneticisi.oyuncuyuBekle = (seciliMod != OyunModu.Tutorial);
+                rolYoneticisi.oyuncuyuBekle = true;
                 rolYoneticisi.RolSec(seciliRol);
+                var bakis = rolYoneticisi.GetComponent<MasaustuBakis>();
+                if (bakis != null) bakis.enabled = true;
             }
 
-            // 3) İleride Dooring ve Yağmurlu Hava yöneticileri buraya bağlanacak
+            if (tutorialYoneticisi != null)
+            {
+                if (seciliMod == OyunModu.Tutorial)
+                    tutorialYoneticisi.TutorialBaslat();
+                else
+                    tutorialYoneticisi.TutorialDurdur();
+            }
+
             Debug.Log($"[MENÜ] Başladı -> Mod: {seciliMod} | Rol: {seciliRol} | Senaryo: {seciliSenaryo}");
         }
 
         // --- SENARYO SONU PUAN KARTI ---
         public void PuanKartiniGoster()
         {
+            if (tutorialYoneticisi != null)
+                tutorialYoneticisi.TutorialDurdur();
+
             if (scenarioManager != null)
                 scenarioManager.CompleteScenario();
 
             PanelAc(panelPuanKarti);
+            MenuyeKonumlan();
 
             if (scoreManager == null) return;
 
@@ -117,8 +151,8 @@ namespace KorNokta.UI
             int puan = kamyonMu ? scoreManager.truckScore : scoreManager.cyclistScore;
             bool gecti = kamyonMu ? scoreManager.IsTruckPassed() : scoreManager.IsCyclistPassed();
             int hizIhlali = kamyonMu ? scoreManager.truckSpeedViolations : scoreManager.cyclistSpeedViolations;
-            bool kaza = kamyonMu ? scoreManager.truckCrashOccurred : scoreManager.cyclistCrashOccurred;
-            string kazaNedeni = kamyonMu ? scoreManager.truckCrashReason : scoreManager.cyclistCrashReason;
+            bool kaza = (kamyonMu ? scoreManager.truckCrashOccurred : scoreManager.cyclistCrashOccurred) || sonKaza != null;
+            string yedekNeden = kamyonMu ? scoreManager.truckCrashReason : scoreManager.cyclistCrashReason;
 
             if (txtBaslik != null)
                 txtBaslik.text = kamyonMu ? "KAMYON SÜRÜCÜSÜ KARNESİ" : "BİSİKLETLİ KARNESİ";
@@ -132,11 +166,63 @@ namespace KorNokta.UI
                 txtDurum.color = gecti ? Color.green : Color.red;
             }
 
+            // <-- DEĞİŞTİ: Türkçe mod adı + temiz kaza türü ve hız satırı
             if (txtDetay != null)
             {
-                string kazaMetni = kaza ? $"Kaza: {kazaNedeni}" : "Kaza: Yok";
-                txtDetay.text = $"Mod: {seciliMod}\nHız İhlali: {hizIhlali}\n{kazaMetni}";
+                string kazaSatiri = KazaMetniOlustur(kamyonMu, kaza, yedekNeden);
+                txtDetay.text = $"Mod: {ModAdi(seciliMod)}\nHız İhlali: {hizIhlali}\n{kazaSatiri}";
             }
+        }
+
+        // <-- EKLENDİ: Mod isimlerini düzgün Türkçe gösterir
+        private string ModAdi(OyunModu mod)
+        {
+            switch (mod)
+            {
+                case OyunModu.Tutorial: return "Tutorial";
+                case OyunModu.Egitim: return "Eğitim";
+                case OyunModu.Sinav: return "Sınav";
+                default: return mod.ToString();
+            }
+        }
+
+        // <-- EKLENDİ: Ham obje adı ve bozuk karakter yerine anlaşılır kaza açıklaması üretir
+        private string KazaMetniOlustur(bool kamyonMu, bool kazaVar, string yedekNeden)
+        {
+            if (!kazaVar) return "Kaza: Yok";
+
+            if (sonKaza != null)
+            {
+                string hizSatiri = $"Çarpışma Hızı: {sonKaza.speedKmh:0} km/s";
+
+                if (sonKaza.type == "Door")
+                    return $"Kaza: Kapı açılması (Dooring)\n{hizSatiri}";
+
+                string karsiTaraf = kamyonMu ? "Bisikletli" : "Kamyon";
+                string baglam = "";
+                switch (seciliSenaryo)
+                {
+                    case SenaryoTuru.KamyonSagaDonus:
+                        baglam = " (Kör nokta)";
+                        break;
+                    case SenaryoTuru.YagmurluHava:
+                        baglam = " (Yağışlı hava)";
+                        break;
+                }
+
+                return $"Kaza: {karsiTaraf} ile çarpışma{baglam}\n{hizSatiri}";
+            }
+
+            if (!string.IsNullOrEmpty(yedekNeden))
+            {
+                string temiz = yedekNeden
+                    .Replace("Kamyon_Sistemi", "Kamyon")
+                    .Replace("çarpýþma", "çarpışma")
+                    .Replace("carpýþma", "çarpışma");
+                return $"Kaza: {temiz}";
+            }
+
+            return "Kaza: Çarpışma gerçekleşti";
         }
 
         public void Buton_TekrarDene()
@@ -146,17 +232,43 @@ namespace KorNokta.UI
 
         public void AnaMenuyeDon()
         {
+            if (tutorialYoneticisi != null)
+                tutorialYoneticisi.TutorialDurdur();
+
+            sonKaza = null; // <-- EKLENDİ
             PanelAc(panelModSecimi);
 
             if (scenarioManager != null)
                 scenarioManager.ChangeState(SimulationState.MainMenu, resetScore: false);
 
-            if (rolYoneticisi != null && rolYoneticisi.xrOrigin != null && menuDurmaNoktasi != null)
+            MenuyeKonumlan();
+        }
+
+        private void MenuyeKonumlan()
+        {
+            if (rolYoneticisi != null)
             {
-                rolYoneticisi.xrOrigin.SetParent(null);
-                rolYoneticisi.xrOrigin.position = menuDurmaNoktasi.position;
-                rolYoneticisi.xrOrigin.rotation = menuDurmaNoktasi.rotation;
+                var bakis = rolYoneticisi.GetComponent<MasaustuBakis>();
+                if (bakis != null)
+                {
+                    bakis.OneBak();
+                    bakis.enabled = false;
+                }
+
+                if (rolYoneticisi.xrOrigin != null && menuDurmaNoktasi != null)
+                {
+                    rolYoneticisi.xrOrigin.SetParent(null);
+                    rolYoneticisi.xrOrigin.position = menuDurmaNoktasi.position;
+                    rolYoneticisi.xrOrigin.rotation = menuDurmaNoktasi.rotation;
+
+                    var origin = rolYoneticisi.xrOrigin.GetComponent<XROrigin>();
+                    if (origin != null && origin.Camera != null && MasaustuBakis.Aktif)
+                        origin.Camera.transform.localRotation = Quaternion.identity;
+                }
             }
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
         private void PanelAc(GameObject hedef)
