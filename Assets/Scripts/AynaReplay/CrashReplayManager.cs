@@ -32,10 +32,16 @@ namespace KorNokta.AynaReplay
         public float minCrashSpeedKmh = 3f;
         public string doorName = "Kapi";
 
-        public float replaySeconds = 4f; // her kamerada kazadan önceki 4 sn
-        public float slowMotion = 0.4f; // timeScale
+        public float replaySeconds = 3f; // her kamerada kazadan önceki 4 sn
+        public float slowMotion = 0.7f; // timeScale
         public float freezeSeconds = 1f;
         public bool resetAfterReplay = true;
+
+        [Header("Dooring Ayarları")]
+        [Tooltip("Açılış hareketinin kaydedilip tekrar oynatılacağı Kapi_Mentese objesi.")]
+        public Transform doorHinge;
+        [Tooltip("Boş bırakılırsa kapı kazasında sadece bisikletlinin gözünden oynatılır.")]
+        public Transform doorReplayCamera;
 
         public bool IsReplaying { get; private set; }
         public CrashInfo LastCrash { get; private set; }
@@ -47,6 +53,8 @@ namespace KorNokta.AynaReplay
             public Quaternion truckRot;
             public Vector3 bikePos;
             public Quaternion bikeRot;
+            public bool hasDoor;
+            public Quaternion doorLocalRot;
         }
 
         // circular buffer
@@ -165,10 +173,33 @@ namespace KorNokta.AynaReplay
 
             Frame frame = new Frame();
             frame.time = Time.time;
-            frame.truckPos = truck.transform.position;
-            frame.truckRot = truck.transform.rotation;
-            frame.bikePos = bike.transform.position;
-            frame.bikeRot = bike.transform.rotation;
+
+            if (truck != null)
+            {
+                frame.truckPos = truck.transform.position;
+                frame.truckRot = truck.transform.rotation;
+            }
+
+            if (bike != null)
+            {
+                frame.bikePos = bike.transform.position;
+                frame.bikeRot = bike.transform.rotation;
+            }
+
+            if (doorHinge == null)
+            {
+                GameObject hingeObj = GameObject.Find("Kapi_Mentese");
+                if (hingeObj != null)
+                {
+                    doorHinge = hingeObj.transform;
+                }
+            }
+
+            if (doorHinge != null && doorHinge.gameObject.activeInHierarchy)
+            {
+                frame.hasDoor = true;
+                frame.doorLocalRot = doorHinge.localRotation;
+            }
 
             frames[writeIndex] = frame;
 
@@ -307,16 +338,32 @@ namespace KorNokta.AynaReplay
 
             IsReplaying = true;
 
-            AracHareketi[] vehicles = { truck, bike };
-            RigidbodyInterpolation[] oldInterpolation = new RigidbodyInterpolation[2];
+            bool isDoorCrash = info.type == "Door";
+            bool useTruck = !isDoorCrash && truck != null && truck.gameObject.activeInHierarchy;
+            bool useDoor = isDoorCrash && doorHinge != null && doorHinge.gameObject.activeInHierarchy;
 
-            for (int i = 0; i < 2; i++)
+            AracHareketi[] vehicles = useTruck ? new[] { truck, bike } : new[] { bike };
+            RigidbodyInterpolation[] oldInterpolation = new RigidbodyInterpolation[vehicles.Length];
+
+            for (int i = 0; i < vehicles.Length; i++)
             {
                 vehicles[i].enabled = false; // sürüş durur, araçları kayıt oynatıyor
 
                 Rigidbody rb = vehicles[i].GetComponent<Rigidbody>();
-                oldInterpolation[i] = rb.interpolation;
-                rb.interpolation = RigidbodyInterpolation.None; // yoksa unity pozisyonu geri çekiyo
+                if (rb != null)
+                {
+                    oldInterpolation[i] = rb.interpolation;
+                    rb.interpolation = RigidbodyInterpolation.None; // yoksa unity pozisyonu geri çekiyo
+                }
+            }
+
+            Rigidbody[] doorRbs = useDoor ? doorHinge.GetComponentsInChildren<Rigidbody>(true) : Array.Empty<Rigidbody>();
+            RigidbodyInterpolation[] oldDoorInterp = new RigidbodyInterpolation[doorRbs.Length];
+
+            for (int i = 0; i < doorRbs.Length; i++)
+            {
+                oldDoorInterp[i] = doorRbs[i].interpolation;
+                doorRbs[i].interpolation = RigidbodyInterpolation.None;
             }
 
             Frame last = GetFrame(frameCount - 1);
@@ -332,28 +379,60 @@ namespace KorNokta.AynaReplay
 
             Time.timeScale = slowMotion;
 
-            MoveHead(Rol.KamyonSoforu);
-            ShowLabel("Tekrar 1/2: Kamyon şoförünün gözünden");
+            if (useTruck)
+            {
+                MoveHead(Rol.KamyonSoforu);
+                ShowLabel("Tekrar 1/2: Kamyon şoförünün gözünden");
+                yield return PlayFrames(last.time, true, false);
 
-            yield return PlayFrames(last.time);
+                MoveHead(Rol.Bisikletli);
+                ShowLabel("Tekrar 2/2: Bisikletlinin gözünden");
+                yield return PlayFrames(last.time, true, false);
+            }
+            else if (isDoorCrash && doorReplayCamera != null && doorReplayCamera.gameObject.activeInHierarchy)
+            {
+                AlignHead(doorReplayCamera, 0f);
+                ShowLabel("Tekrar 1/2: Araç sürücüsünün gözünden");
+                yield return PlayFrames(last.time, false, useDoor);
 
-            MoveHead(Rol.Bisikletli);
-            ShowLabel("Tekrar 2/2: Bisikletlinin gözünden");
-
-            yield return PlayFrames(last.time);
+                MoveHead(Rol.Bisikletli);
+                ShowLabel("Tekrar 2/2: Bisikletlinin gözünden");
+                yield return PlayFrames(last.time, false, useDoor);
+            }
+            else
+            {
+                MoveHead(Rol.Bisikletli);
+                ShowLabel("Tekrar: Bisikletlinin gözünden");
+                yield return PlayFrames(last.time, false, useDoor);
+            }
 
             Time.timeScale = 1f;
             ShowLabel(null);
 
-            ApplyFrame(last); // araçlar kaza yerinde kalsın
+            ApplyFrame(last, useTruck, useDoor); // araçlar ve kapı kaza anındaki hâlinde kalsın
 
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < vehicles.Length; i++)
             {
-                vehicles[i].GetComponent<Rigidbody>().interpolation = oldInterpolation[i];
+                Rigidbody rb = vehicles[i].GetComponent<Rigidbody>();
+                if (rb != null)
+                {
+                    rb.interpolation = oldInterpolation[i];
+                }
                 vehicles[i].enabled = true;
             }
 
-            MoveHead(roles.AktifRol);
+            for (int i = 0; i < doorRbs.Length; i++)
+            {
+                if (doorRbs[i] != null)
+                {
+                    doorRbs[i].interpolation = oldDoorInterp[i];
+                }
+            }
+
+            Rol returnRole = (roles.AktifRol == Rol.KamyonSoforu && !IsRoleActive(Rol.KamyonSoforu))
+                ? Rol.Bisikletli
+                : roles.AktifRol;
+            MoveHead(returnRole);
 
             IsReplaying = false;
             ClearBuffer(); // aynı kaza tekrar oynamasın
@@ -372,7 +451,7 @@ namespace KorNokta.AynaReplay
 
 
         // timeScale düşük olduğu için Time.deltaTime ile ilerleyince yavaş oynuyor
-        IEnumerator PlayFrames(float endTime)
+        IEnumerator PlayFrames(float endTime, bool includeTruck, bool includeDoor)
         {
 
             float t = Mathf.Max(endTime - replaySeconds, GetFrame(0).time);
@@ -397,12 +476,35 @@ namespace KorNokta.AynaReplay
 
                 // iki kayıt arası lerp
                 Frame frame = new Frame();
-                frame.truckPos = Vector3.Lerp(a.truckPos, b.truckPos, k);
-                frame.truckRot = Quaternion.Slerp(a.truckRot, b.truckRot, k);
+                if (includeTruck)
+                {
+                    frame.truckPos = Vector3.Lerp(a.truckPos, b.truckPos, k);
+                    frame.truckRot = Quaternion.Slerp(a.truckRot, b.truckRot, k);
+                }
+
                 frame.bikePos = Vector3.Lerp(a.bikePos, b.bikePos, k);
                 frame.bikeRot = Quaternion.Slerp(a.bikeRot, b.bikeRot, k);
 
-                ApplyFrame(frame);
+                if (includeDoor)
+                {
+                    if (a.hasDoor && b.hasDoor)
+                    {
+                        frame.hasDoor = true;
+                        frame.doorLocalRot = Quaternion.Slerp(a.doorLocalRot, b.doorLocalRot, k);
+                    }
+                    else if (b.hasDoor)
+                    {
+                        frame.hasDoor = true;
+                        frame.doorLocalRot = b.doorLocalRot;
+                    }
+                    else if (a.hasDoor)
+                    {
+                        frame.hasDoor = true;
+                        frame.doorLocalRot = a.doorLocalRot;
+                    }
+                }
+
+                ApplyFrame(frame, includeTruck, includeDoor);
 
                 if (t >= endTime)
                 {
@@ -419,11 +521,23 @@ namespace KorNokta.AynaReplay
         }
 
 
-        void ApplyFrame(Frame frame)
+        void ApplyFrame(Frame frame, bool includeTruck, bool includeDoor)
         {
 
-            SetVehicle(truck, frame.truckPos, frame.truckRot);
-            SetVehicle(bike, frame.bikePos, frame.bikeRot);
+            if (includeTruck && truck != null && truck.gameObject.activeInHierarchy)
+            {
+                SetVehicle(truck, frame.truckPos, frame.truckRot);
+            }
+
+            if (bike != null && bike.gameObject.activeInHierarchy)
+            {
+                SetVehicle(bike, frame.bikePos, frame.bikeRot);
+            }
+
+            if (includeDoor && frame.hasDoor && doorHinge != null && doorHinge.gameObject.activeInHierarchy)
+            {
+                doorHinge.localRotation = frame.doorLocalRot;
+            }
 
         }
 
@@ -432,10 +546,22 @@ namespace KorNokta.AynaReplay
         {
 
             Rigidbody rb = vehicle.GetComponent<Rigidbody>();
-            rb.position = pos;
-            rb.rotation = rot;
+            if (rb != null)
+            {
+                rb.position = pos;
+                rb.rotation = rot;
+            }
 
             vehicle.transform.SetPositionAndRotation(pos, rot);
+
+        }
+
+
+        bool IsRoleActive(Rol role)
+        {
+
+            RolYoneticisi.AracBaglantisi target = role == Rol.KamyonSoforu ? roles.kamyon : roles.bisiklet;
+            return target != null && target.koltuk != null && target.koltuk.gameObject.activeInHierarchy;
 
         }
 
@@ -446,12 +572,26 @@ namespace KorNokta.AynaReplay
 
             RolYoneticisi.AracBaglantisi target = role == Rol.KamyonSoforu ? roles.kamyon : roles.bisiklet;
 
-            if (roles.xrOrigin == null || target.koltuk == null)
+            if (roles.xrOrigin == null || target == null || target.koltuk == null || !target.koltuk.gameObject.activeInHierarchy)
             {
                 return;
             }
 
-            roles.xrOrigin.SetParent(target.koltuk, false);
+            float eyeHeight = role == Rol.KamyonSoforu ? roles.kamyonGozYuksekligi : roles.bisikletGozYuksekligi;
+            AlignHead(target.koltuk, eyeHeight);
+
+        }
+
+
+        void AlignHead(Transform target, float eyeHeight)
+        {
+
+            if (roles.xrOrigin == null || target == null || !target.gameObject.activeInHierarchy)
+            {
+                return;
+            }
+
+            roles.xrOrigin.SetParent(target, false);
             roles.xrOrigin.localPosition = Vector3.zero;
             roles.xrOrigin.localRotation = Quaternion.identity;
 
@@ -469,18 +609,16 @@ namespace KorNokta.AynaReplay
                 return;
             }
 
-            Vector3 up = target.koltuk.up;
+            Vector3 up = target.up;
             Vector3 camForward = Vector3.ProjectOnPlane(origin.Camera.transform.forward, up);
-            Vector3 seatForward = Vector3.ProjectOnPlane(target.koltuk.forward, up);
+            Vector3 seatForward = Vector3.ProjectOnPlane(target.forward, up);
 
             if (camForward.sqrMagnitude > 0.0001f)
             {
                 origin.RotateAroundCameraUsingOriginUp(Vector3.SignedAngle(camForward, seatForward, up));
             }
 
-            float eyeHeight = role == Rol.KamyonSoforu ? roles.kamyonGozYuksekligi : roles.bisikletGozYuksekligi;
-
-            origin.MoveCameraToWorldLocation(target.koltuk.position + up * eyeHeight);
+            origin.MoveCameraToWorldLocation(target.position + up * eyeHeight);
 
         }
 
@@ -529,5 +667,3 @@ namespace KorNokta.AynaReplay
 
     }
 }
-
-// CrashReplayManager.cs

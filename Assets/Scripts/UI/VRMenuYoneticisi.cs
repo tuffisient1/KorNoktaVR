@@ -8,7 +8,7 @@ using KorNokta.AynaReplay;
 namespace KorNokta.UI
 {
     public enum OyunModu { Tutorial, Egitim, Sinav }
-    public enum SenaryoTuru { KamyonSagaDonus, Dooring, YagmurluHava }
+    public enum SenaryoTuru { KamyonSagaDonus, Dooring, YagmurluHava, DaralmaSeritDegistirme }
 
     public class VRMenuYoneticisi : MonoBehaviour
     {
@@ -17,28 +17,36 @@ namespace KorNokta.UI
         public ScenarioStateManager scenarioManager;
         public BehaviorScoreManager scoreManager;
         public TutorialYoneticisi tutorialYoneticisi;
+        public SenaryoYoneticisi senaryoYoneticisi;
 
         [Header("VR Menü Konumu")]
         [Tooltip("Oyuncunun menüdeyken duracağı sabit nokta (boş GameObject)")]
         public Transform menuDurmaNoktasi;
 
         [Header("UI Panelleri (World-Space Canvas İçinde)")]
-        public GameObject panelModSecimi;     // Tutorial / Eğitim / Sınav
-        public GameObject panelRolSecimi;     // Kamyon / Bisikletli + Başlat
-        public GameObject panelPuanKarti;     // Senaryo Sonu Karnesi
+        public GameObject panelModSecimi;      // Tutorial / Eğitim / Sınav
+        public GameObject panelRolSecimi;      // Kamyon / Bisikletli
+        public GameObject panelSenaryoSecimi;  // Role göre senaryo seçimi
+        public GameObject panelPuanKarti;      // Senaryo Sonu Karnesi
+
+        [Header("Senaryo Seçim Paneli Öğeleri")]
+        public TMP_Text txtSenaryoBaslik;
+        public TMP_Text txtSenaryoAciklama;
+        public GameObject btnDooring;
 
         [Header("Puan Kartı Metinleri")]
         public TMP_Text txtBaslik;
         public TMP_Text txtPuan;
         public TMP_Text txtDurum;
         public TMP_Text txtDetay;
+        public GameObject btnDigerRoldenDene; // Opsiyonel
 
         [Header("Seçilen Ayarlar (Salt Okunur)")]
         public OyunModu seciliMod = OyunModu.Egitim;
         public SenaryoTuru seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
         public Rol seciliRol = Rol.KamyonSoforu;
 
-        private CrashInfo sonKaza; // <-- EKLENDİ: Replay'den gelen gerçek kaza bilgisini tutar
+        private CrashInfo sonKaza;
 
         private void OnEnable()
         {
@@ -52,8 +60,9 @@ namespace KorNokta.UI
 
         private void ReplayBitti(CrashInfo info)
         {
+            if (seciliMod == OyunModu.Tutorial) return;
             if (panelPuanKarti != null && panelPuanKarti.activeSelf) return;
-            sonKaza = info; // <-- EKLENDİ
+            sonKaza = info;
             Debug.Log("[MENÜ] Replay bitti -> Puan Kartı açılıyor.");
             PuanKartiniGoster();
         }
@@ -83,19 +92,56 @@ namespace KorNokta.UI
             PanelAc(panelRolSecimi);
         }
 
-        // --- 2. EKRAN: ROL & SENARYO SEÇİMİ BUTONLARI ---
+        // --- 2. EKRAN: ROL SEÇİMİ BUTONLARI ---
         public void Buton_KamyonSecVeBaslat()
         {
-            seciliRol = Rol.KamyonSoforu;
-            seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
-            SenaryoyuBaslat();
+            RolSecildi(Rol.KamyonSoforu);
         }
 
         public void Buton_BisikletSecVeBaslat()
         {
-            seciliRol = Rol.Bisikletli;
-            seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
-            SenaryoyuBaslat();
+            RolSecildi(Rol.Bisikletli);
+        }
+
+        private void RolSecildi(Rol rol)
+        {
+            seciliRol = rol;
+
+            // Tutorial modunda senaryo ekranı atlanır
+            if (seciliMod == OyunModu.Tutorial)
+            {
+                seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
+                SenaryoyuBaslat();
+                return;
+            }
+
+            SenaryoSecimEkraniniAc();
+        }
+
+        private void SenaryoSecimEkraniniAc()
+        {
+            if (panelSenaryoSecimi == null)
+            {
+                Debug.LogWarning("[MENÜ] panelSenaryoSecimi bağlı değil, varsayılan senaryo başlatılıyor.");
+                seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
+                SenaryoyuBaslat();
+                return;
+            }
+
+            bool kamyonMu = (seciliRol == Rol.KamyonSoforu);
+
+            if (btnDooring != null)
+                btnDooring.SetActive(!kamyonMu);
+
+            if (txtSenaryoBaslik != null)
+                txtSenaryoBaslik.text = kamyonMu ? "KAMYON ŞOFÖRÜ SENARYOLARI" : "BİSİKLETLİ SENARYOLARI";
+
+            if (txtSenaryoAciklama != null)
+                txtSenaryoAciklama.text = kamyonMu
+                    ? "Sağ kör nokta, daralma ve yağışlı hava koşullarını deneyimle."
+                    : "Kör nokta, kapı açılması, daralma ve yağışlı hava risklerini deneyimle.";
+
+            PanelAc(panelSenaryoSecimi);
         }
 
         public void Buton_GeriDon()
@@ -103,10 +149,41 @@ namespace KorNokta.UI
             PanelAc(panelModSecimi);
         }
 
+        // --- 3. EKRAN: SENARYO SEÇİMİ BUTONLARI ---
+        public void Buton_SenaryoSagaDonus()
+        {
+            seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
+            SenaryoyuBaslat();
+        }
+
+        public void Buton_SenaryoDooring()
+        {
+            if (seciliRol == Rol.KamyonSoforu) return;
+            seciliSenaryo = SenaryoTuru.Dooring;
+            SenaryoyuBaslat();
+        }
+
+        public void Buton_SenaryoDaralma()
+        {
+            seciliSenaryo = SenaryoTuru.DaralmaSeritDegistirme;
+            SenaryoyuBaslat();
+        }
+
+        public void Buton_SenaryoYagmurluHava()
+        {
+            seciliSenaryo = SenaryoTuru.YagmurluHava;
+            SenaryoyuBaslat();
+        }
+
+        public void Buton_SenaryoGeriDon()
+        {
+            PanelAc(panelRolSecimi);
+        }
+
         // --- SENARYOYU BAŞLATMA ---
         public void SenaryoyuBaslat()
         {
-            sonKaza = null; // <-- EKLENDİ: Yeni denemede eski kaza kaydı kalmasın
+            sonKaza = null;
             TumPanelleriKapat();
 
             bool korNoktalarGorunur = (seciliMod != OyunModu.Sinav);
@@ -120,6 +197,14 @@ namespace KorNokta.UI
                 rolYoneticisi.RolSec(seciliRol);
                 var bakis = rolYoneticisi.GetComponent<MasaustuBakis>();
                 if (bakis != null) bakis.enabled = true;
+            }
+
+            if (senaryoYoneticisi != null)
+            {
+                if (seciliMod == OyunModu.Tutorial)
+                    senaryoYoneticisi.VarsayilanaDon();
+                else
+                    senaryoYoneticisi.SenaryoyuUygula(seciliSenaryo, seciliRol);
             }
 
             if (tutorialYoneticisi != null)
@@ -152,6 +237,12 @@ namespace KorNokta.UI
             PanelAc(panelPuanKarti);
             MenuyeKonumlan();
 
+            if (btnDigerRoldenDene != null)
+            {
+                bool ikiRolluMu = (seciliMod != OyunModu.Tutorial && seciliSenaryo != SenaryoTuru.Dooring);
+                btnDigerRoldenDene.SetActive(ikiRolluMu);
+            }
+
             if (scoreManager == null) return;
 
             bool kamyonMu = (seciliRol == Rol.KamyonSoforu);
@@ -173,15 +264,13 @@ namespace KorNokta.UI
                 txtDurum.color = gecti ? Color.green : Color.red;
             }
 
-            // <-- DEĞİŞTİ: Türkçe mod adı + temiz kaza türü ve hız satırı
             if (txtDetay != null)
             {
                 string kazaSatiri = KazaMetniOlustur(kamyonMu, kaza, yedekNeden);
-                txtDetay.text = $"Mod: {ModAdi(seciliMod)}\nHız İhlali: {hizIhlali}\n{kazaSatiri}";
+                txtDetay.text = $"Mod: {ModAdi(seciliMod)}\nSenaryo: {SenaryoAdi(seciliSenaryo)}\nHız İhlali: {hizIhlali}\n{kazaSatiri}";
             }
         }
 
-        // <-- EKLENDİ: Mod isimlerini düzgün Türkçe gösterir
         private string ModAdi(OyunModu mod)
         {
             switch (mod)
@@ -193,7 +282,18 @@ namespace KorNokta.UI
             }
         }
 
-        // <-- EKLENDİ: Ham obje adı ve bozuk karakter yerine anlaşılır kaza açıklaması üretir
+        private string SenaryoAdi(SenaryoTuru senaryo)
+        {
+            switch (senaryo)
+            {
+                case SenaryoTuru.KamyonSagaDonus: return "Kamyon Sağa Dönüş";
+                case SenaryoTuru.Dooring: return "Kapı Açılması (Dooring)";
+                case SenaryoTuru.YagmurluHava: return "Yağmurlu Hava";
+                case SenaryoTuru.DaralmaSeritDegistirme: return "Daralma / Şerit Değiştirme";
+                default: return senaryo.ToString();
+            }
+        }
+
         private string KazaMetniOlustur(bool kamyonMu, bool kazaVar, string yedekNeden)
         {
             if (!kazaVar) return "Kaza: Yok";
@@ -214,6 +314,9 @@ namespace KorNokta.UI
                         break;
                     case SenaryoTuru.YagmurluHava:
                         baglam = " (Yağışlı hava)";
+                        break;
+                    case SenaryoTuru.DaralmaSeritDegistirme:
+                        baglam = " (Daralma / şerit değiştirme)";
                         break;
                 }
 
@@ -237,12 +340,24 @@ namespace KorNokta.UI
             SenaryoyuBaslat();
         }
 
+        public void Buton_DigerRoldenDene()
+        {
+            if (seciliMod == OyunModu.Tutorial || seciliSenaryo == SenaryoTuru.Dooring)
+                return;
+
+            seciliRol = (seciliRol == Rol.KamyonSoforu) ? Rol.Bisikletli : Rol.KamyonSoforu;
+            SenaryoyuBaslat();
+        }
+
         public void AnaMenuyeDon()
         {
             if (tutorialYoneticisi != null)
                 tutorialYoneticisi.TutorialDurdur();
 
-            sonKaza = null; // <-- EKLENDİ
+            if (senaryoYoneticisi != null)
+                senaryoYoneticisi.VarsayilanaDon();
+
+            sonKaza = null;
             PanelAc(panelModSecimi);
 
             if (scenarioManager != null)
@@ -282,6 +397,7 @@ namespace KorNokta.UI
         {
             if (panelModSecimi != null) panelModSecimi.SetActive(hedef == panelModSecimi);
             if (panelRolSecimi != null) panelRolSecimi.SetActive(hedef == panelRolSecimi);
+            if (panelSenaryoSecimi != null) panelSenaryoSecimi.SetActive(hedef == panelSenaryoSecimi);
             if (panelPuanKarti != null) panelPuanKarti.SetActive(hedef == panelPuanKarti);
         }
 
@@ -289,6 +405,7 @@ namespace KorNokta.UI
         {
             if (panelModSecimi != null) panelModSecimi.SetActive(false);
             if (panelRolSecimi != null) panelRolSecimi.SetActive(false);
+            if (panelSenaryoSecimi != null) panelSenaryoSecimi.SetActive(false);
             if (panelPuanKarti != null) panelPuanKarti.SetActive(false);
         }
     }
