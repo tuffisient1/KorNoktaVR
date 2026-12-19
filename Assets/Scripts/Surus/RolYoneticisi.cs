@@ -36,6 +36,7 @@ namespace KorNokta.Surus
         [Tooltip("Diğer araç, kullanıcı hareket etmeye başlayınca yola çıkar")] public bool oyuncuyuBekle = true;
         public bool testTuslari = true;
         public bool menudeBasla = true; // eklendi
+        public bool digerAracKilitli = false; // Tutorial sırasında diğer aracı (bisikletliyi) sabit tutar
 
         [Header("Koltuğa hizalama")]
         [Tooltip("Şoförün gözünün koltuk noktasından yüksekliği (m)")] public float kamyonGozYuksekligi = 1.15f;
@@ -174,6 +175,7 @@ namespace KorNokta.Surus
 
         void DigeriBaslat()
         {
+            if (digerAracKilitli) return;
             var d = Baglanti(Diger(AktifRol));
             if (d.otomatik != null) d.otomatik.Baslat();
             digerBasladi = true;
@@ -181,9 +183,7 @@ namespace KorNokta.Surus
 
         void Update()
         {
-        
-            if (!digerBasladi && OyuncuAraci != null && OyuncuAraci.HizKmh > 2f) DigeriBaslat();
-
+            if (!digerAracKilitli && !digerBasladi && OyuncuAraci != null && OyuncuAraci.HizKmh > 2f) DigeriBaslat();
             if (!testTuslari || Keyboard.current == null) return;
             var k = Keyboard.current;
             // Tab / R: simülatör yokken (simülatör bu tuşları kendisi kullanır). F1 / F2 her zaman çalışır.

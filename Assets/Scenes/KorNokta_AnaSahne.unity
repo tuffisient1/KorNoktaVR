@@ -59758,8 +59758,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -115573,7 +115573,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.8862745, g: 0.9098039, b: 0.9411765, a: 0.392}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -148767,16 +148767,23 @@ MonoBehaviour:
   menuYoneticisi: {fileID: 1129910773}
   panelTutorial: {fileID: 1829754481}
   sagAynaHedefi: {fileID: 0}
+  tutorialCanvas: {fileID: 797364276}
+  kamyonPanelNoktasi: {fileID: 1588825535}
+  bisikletPanelNoktasi: {fileID: 2143872716}
   txtAdimSayaci: {fileID: 1513936985}
   txtBaslik: {fileID: 941472539}
   txtAciklama: {fileID: 818827429}
   txtDurum: {fileID: 1867192818}
+  renkBekleniyor: {r: 0.2, g: 0.25490198, b: 0.33333334, a: 1}
+  renkAynadaTut: {r: 0.7058824, g: 0.3254902, b: 0.03529412, a: 1}
+  renkTamamlandi: {r: 0.08235294, g: 0.5019608, b: 0.23921569, a: 1}
   imgKontrolGorseli: {fileID: 1668744458}
   spriteGaz: {fileID: 4077786375577131090, guid: 9be5942bdd5eb6846b9e091705929711, type: 3}
   spriteFren: {fileID: 6422373189491507444, guid: 732558e0aa794224587bdedc34c19606, type: 3}
   spriteDireksiyon: {fileID: -1313797787871307772, guid: da72ffe06974cb4468e2410490faef6b, type: 3}
+  spriteSinyal: {fileID: 21300000, guid: 84a71602adbc00f40a368045191f55a3, type: 3}
   spriteAyna: {fileID: -1278978391580962946, guid: 9a662ea4157f1b543b6e68456c79fe67, type: 3}
-  spriteTamamlandi: {fileID: 0}
+  spriteGidon: {fileID: 21300000, guid: 2b9686cc0112c7443bd1940aa47838c9, type: 3}
   objBitisButonlari: {fileID: 0}
   gazHedefHizKmh: 10
   frenHedefHizKmh: 1
@@ -148784,14 +148791,25 @@ MonoBehaviour:
   aynaBakisAcisi: 25
   aynaBakisSuresi: 0.5
   adimGecisBekleme: 1.2
+  bisikletGazHedefHizKmh: 8
+  bisikletFrenHedefHizKmh: 1
+  bisikletDireksiyonHedefAci: 6
   gazAciklamasi: "Sa\u011F kol: Sa\u011F Tetik (Trigger) ile gaz verip h\u0131zlan.\n(PC
     test: W)"
   frenAciklamasi: "Sol kol: Sol Tetik (Trigger) ile fren yap\u0131p dur.\n(PC test:
     S veya Bo\u015Fluk)"
   direksiyonAciklamasi: "Kolu kavray\u0131p (Grip) direksiyonu \xE7evirerek y\xF6n
     de\u011Fi\u015Ftir.\n(PC test: W + A/D)"
+  sinyalAciklamasi: "Sol kol: Analog \xE7ubu\u011Fu sa\u011Fa iterek sa\u011F sinyali
+    yak.\n(PC test: E)"
   aynaAciklamasi: "Ba\u015F\u0131n\u0131 sa\u011F yan aynaya \xE7evirip k\xF6r noktay\u0131
     kontrol et.\n(PC test: Fareyle s\xFCr\xFCkle)"
+  bisikletGazAciklamasi: "Sa\u011F kol: Sa\u011F Tetik (Trigger) ile h\u0131zlan.\n(PC
+    test: W)"
+  bisikletFrenAciklamasi: "Sol kol: Sol Tetik (Trigger) ile fren yap\u0131p dur.\n(PC
+    test: S veya Bo\u015Fluk)"
+  bisikletDireksiyonAciklamasi: "Bir elle gidonu kavray\u0131p (Grip) \xE7evirirken
+    di\u011Fer elle Sa\u011F Tetik ile hafif\xE7e h\u0131zlan.\n(PC test: W + A/D)"
 --- !u!224 &797364276
 RectTransform:
   m_ObjectHideFlags: 0
@@ -150046,7 +150064,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.8862745, g: 0.9098039, b: 0.9411765, a: 0.392}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -152444,8 +152462,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190080
-  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -168464,8 +168482,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190085
-  m_fontColor: {r: 0.01886791, g: 0.000818794, b: 0.000818794, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -176608,8 +176626,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190080
-  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -178668,8 +178686,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -182260,8 +182278,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -203540,8 +203558,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -204984,8 +205002,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -214549,8 +214567,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -259998,6 +260016,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2143872716}
   - {fileID: 1637321434}
   - {fileID: 1077384043}
   - {fileID: 359674436}
@@ -263952,8 +263971,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -265755,8 +265774,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190085
-  m_fontColor: {r: 0.01886791, g: 0.000818794, b: 0.000818794, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -283087,8 +283106,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190080
-  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -297418,6 +297437,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1588717666}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1588825534
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1588825535}
+  m_Layer: 0
+  m_Name: TutorialNokta_Kamyon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1588825535
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1588825534}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.512, y: 2.342, z: 3.376}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2025856570}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1589035509
 GameObject:
   m_ObjectHideFlags: 0
@@ -320444,8 +320494,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190085
-  m_fontColor: {r: 0.01886791, g: 0.000818794, b: 0.000818794, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -344779,7 +344829,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.8862745, g: 0.9098039, b: 0.9411765, a: 0.392}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -346860,8 +346910,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -369104,8 +369154,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190085
-  m_fontColor: {r: 0.01886791, g: 0.000818794, b: 0.000818794, a: 1}
+    rgba: 4280948495
+  m_fontColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -372593,6 +372643,7 @@ MonoBehaviour:
   oyuncuyuBekle: 1
   testTuslari: 1
   menudeBasla: 1
+  digerAracKilitli: 0
   kamyonGozYuksekligi: 1.15
   bisikletGozYuksekligi: 1.55
 --- !u!4 &1990028533
@@ -378792,6 +378843,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1588825535}
   - {fileID: 797364276}
   - {fileID: 613414473}
   - {fileID: 1556486720}
@@ -402552,6 +402604,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2143285970}
   m_Mesh: {fileID: -6152218136451530086, guid: b57cfd0722c11284d9fd647a1f8c6493, type: 3}
+--- !u!1 &2143872715
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2143872716}
+  m_Layer: 0
+  m_Name: TutorialNokta_Bisiklet
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2143872716
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2143872715}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.004, y: 1.596, z: 0.771}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1395885261}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2144124306
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -402882,7 +402965,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.8862745, g: 0.9098039, b: 0.9411765, a: 0.392}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

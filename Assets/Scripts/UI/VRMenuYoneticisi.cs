@@ -68,8 +68,7 @@ namespace KorNokta.UI
         public void Buton_TutorialSec()
         {
             seciliMod = OyunModu.Tutorial;
-            seciliRol = Rol.KamyonSoforu;
-            SenaryoyuBaslat();
+            PanelAc(panelRolSecimi);
         }
 
         public void Buton_EgitimSec()
@@ -117,6 +116,7 @@ namespace KorNokta.UI
             if (rolYoneticisi != null)
             {
                 rolYoneticisi.oyuncuyuBekle = true;
+                rolYoneticisi.digerAracKilitli = (seciliMod == OyunModu.Tutorial);
                 rolYoneticisi.RolSec(seciliRol);
                 var bakis = rolYoneticisi.GetComponent<MasaustuBakis>();
                 if (bakis != null) bakis.enabled = true;
@@ -125,9 +125,16 @@ namespace KorNokta.UI
             if (tutorialYoneticisi != null)
             {
                 if (seciliMod == OyunModu.Tutorial)
-                    tutorialYoneticisi.TutorialBaslat();
+                {
+                    if (seciliRol == Rol.Bisikletli)
+                        tutorialYoneticisi.BisikletTutorialBaslat();
+                    else
+                        tutorialYoneticisi.KamyonTutorialBaslat();
+                }
                 else
+                {
                     tutorialYoneticisi.TutorialDurdur();
+                }
             }
 
             Debug.Log($"[MENÜ] Başladı -> Mod: {seciliMod} | Rol: {seciliRol} | Senaryo: {seciliSenaryo}");
