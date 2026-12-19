@@ -13,6 +13,7 @@ namespace KorNokta.UI
         GazVer,
         FrenYap,
         DireksiyonKullan,
+        SagSinyalYak,
         SagAynayaBak,
         Tamamlandi
     }
@@ -23,7 +24,12 @@ namespace KorNokta.UI
         public RolYoneticisi rolYoneticisi;
         public VRMenuYoneticisi menuYoneticisi;
         public GameObject panelTutorial;
-        public Transform sagAynaHedefi; 
+        public Transform sagAynaHedefi;
+
+        [Header("Panel Konumları (Rol Bazlı)")]
+        public Transform tutorialCanvas;
+        public Transform kamyonPanelNoktasi;
+        public Transform bisikletPanelNoktasi;
 
         [Header("UI Metinleri")]
         public TMP_Text txtAdimSayaci;
@@ -31,18 +37,24 @@ namespace KorNokta.UI
         public TMP_Text txtAciklama;
         public TMP_Text txtDurum;
 
+        [Header("Durum Renkleri (Açık Panel İçin)")]
+        public Color renkBekleniyor = new Color32(51, 65, 85, 255);
+        public Color renkAynadaTut = new Color32(180, 83, 9, 255);
+        public Color renkTamamlandi = new Color32(21, 128, 61, 255);
+
         [Header("Görsel İpuçları")]
         public Image imgKontrolGorseli;
         public Sprite spriteGaz;
         public Sprite spriteFren;
         public Sprite spriteDireksiyon;
+        public Sprite spriteSinyal;
         public Sprite spriteAyna;
-        public Sprite spriteTamamlandi;
+        public Sprite spriteGidon;
 
         [Header("Bitince Açılacak Butonlar (Opsiyonel)")]
         public GameObject objBitisButonlari;
 
-        [Header("Hedef Eşikler")]
+        [Header("Hedef Eşikler (Kamyon)")]
         public float gazHedefHizKmh = 10f;
         public float frenHedefHizKmh = 1f;
         public float direksiyonHedefAci = 6f;
@@ -50,19 +62,33 @@ namespace KorNokta.UI
         public float aynaBakisSuresi = 0.5f;
         public float adimGecisBekleme = 1.2f;
 
-        [Header("Meta Quest 2 Tuş Açıklamaları (Kendi koduna göre değiştir)")]
+        [Header("Hedef Eşikler (Bisiklet)")]
+        public float bisikletGazHedefHizKmh = 8f;
+        public float bisikletFrenHedefHizKmh = 1f;
+        public float bisikletDireksiyonHedefAci = 6f;
+
+        [Header("Meta Quest 2 Tuş Açıklamaları (Kamyon)")]
         [TextArea] public string gazAciklamasi = "Sağ kol: Sağ Tetik (Trigger) ile gaz verip hızlan.\n(PC test: W)";
         [TextArea] public string frenAciklamasi = "Sol kol: Sol Tetik (Trigger) ile fren yapıp dur.\n(PC test: S veya Boşluk)";
-        [TextArea] public string direksiyonAciklamasi = "Kolu kavrayıp (Grip) direksiyonu çevirerek yön değiştir.\n(PC test: W + A/D)";
+        [TextArea] public string direksiyonAciklamasi = "Bir elle direksiyonu kavrayıp (Grip) çevirirken diğer elle Sağ Tetik ile hafifçe gaz ver.\n(PC test: W + A/D)";
+        [TextArea] public string sinyalAciklamasi = "Sol kol: Analog çubuğu sağa iterek sağ sinyali yak.\n(PC test: E)";
         [TextArea] public string aynaAciklamasi = "Başını sağ yan aynaya çevirip kör noktayı kontrol et.\n(PC test: Fareyle sürükle)";
 
+        [Header("Meta Quest 2 Tuş Açıklamaları (Bisiklet)")]
+        [TextArea] public string bisikletGazAciklamasi = "Sağ kol: Sağ Tetik (Trigger) ile hızlan.\n(PC test: W)";
+        [TextArea] public string bisikletFrenAciklamasi = "Sol kol: Sol Tetik (Trigger) ile fren yapıp dur.\n(PC test: S veya Boşluk)";
+        [TextArea] public string bisikletDireksiyonAciklamasi = "Bir elle gidonu kavrayıp (Grip) çevirirken diğer elle Sağ Tetik ile hafifçe hızlan.\n(PC test: W + A/D)";
+
         private TutorialAdim aktifAdim = TutorialAdim.GazVer;
+        private Rol aktifRol = Rol.KamyonSoforu;
         private bool tutorialAktif = false;
         private bool gecisYapiliyor = false;
         private float baslangicYaw = 0f;
         private float aynaSayac = 0f;
-        private AracHareketi kamyon;
+        private AracHareketi aktifArac;
+        private SinyalSistemi sinyalSistemi;
         private Coroutine gecisRoutine;
+        private GameObject gizlenenAracObjesi;
 
         private void Awake()
         {
@@ -70,10 +96,29 @@ namespace KorNokta.UI
                 panelTutorial.SetActive(false);
         }
 
-        public void TutorialBaslat()
+        public void TutorialBaslat() => KamyonTutorialBaslat();
+
+        public void KamyonTutorialBaslat() => RolTutorialBaslat(Rol.KamyonSoforu);
+
+        public void BisikletTutorialBaslat() => RolTutorialBaslat(Rol.Bisikletli);
+
+        private void RolTutorialBaslat(Rol rol)
         {
+            aktifRol = rol;
+            DigerAraciGoster();
+
+            if (sinyalSistemi != null)
+                sinyalSistemi.Ac(SinyalYonu.Yok);
+
             if (rolYoneticisi == null) rolYoneticisi = RolYoneticisi.Ornek;
-            kamyon = (rolYoneticisi != null && rolYoneticisi.kamyon != null) ? rolYoneticisi.kamyon.arac : null;
+            if (rolYoneticisi != null)
+            {
+                rolYoneticisi.digerAracKilitli = true;
+                if (rolYoneticisi.AktifRol != rol)
+                    rolYoneticisi.RolSec(rol);
+            }
+
+            AracReferanslariniGuncelle();
 
             if (gecisRoutine != null)
             {
@@ -85,6 +130,9 @@ namespace KorNokta.UI
             gecisYapiliyor = false;
             aynaSayac = 0f;
 
+            PanelKonumunuGuncelle(rol);
+            DigerAraciGizle(rol);
+
             if (panelTutorial != null)
                 panelTutorial.SetActive(true);
 
@@ -94,10 +142,34 @@ namespace KorNokta.UI
             AdimaGec(TutorialAdim.GazVer);
         }
 
+        private void AracReferanslariniGuncelle()
+        {
+            if (rolYoneticisi == null) rolYoneticisi = RolYoneticisi.Ornek;
+            if (rolYoneticisi == null)
+            {
+                aktifArac = null;
+                sinyalSistemi = null;
+                return;
+            }
+
+            var aktifBaglanti = aktifRol == Rol.KamyonSoforu ? rolYoneticisi.kamyon : rolYoneticisi.bisiklet;
+            aktifArac = aktifBaglanti != null ? aktifBaglanti.arac : null;
+            sinyalSistemi = aktifArac != null ? aktifArac.GetComponent<SinyalSistemi>() : null;
+        }
+
         public void TutorialDurdur()
         {
             tutorialAktif = false;
             gecisYapiliyor = false;
+
+            if (sinyalSistemi != null)
+                sinyalSistemi.Ac(SinyalYonu.Yok);
+
+            DigerAraciGoster();
+
+            if (rolYoneticisi == null) rolYoneticisi = RolYoneticisi.Ornek;
+            if (rolYoneticisi != null)
+                rolYoneticisi.digerAracKilitli = false;
 
             if (gecisRoutine != null)
             {
@@ -121,29 +193,40 @@ namespace KorNokta.UI
             if (!tutorialAktif || gecisYapiliyor || aktifAdim == TutorialAdim.Tamamlandi)
                 return;
 
-            if (kamyon == null)
+            if (aktifArac == null)
             {
-                if (rolYoneticisi == null) rolYoneticisi = RolYoneticisi.Ornek;
-                if (rolYoneticisi != null && rolYoneticisi.kamyon != null)
-                    kamyon = rolYoneticisi.kamyon.arac;
-                if (kamyon == null) return;
+                AracReferanslariniGuncelle();
+                if (aktifArac == null) return;
             }
+
+            bool kamyonMu = aktifRol == Rol.KamyonSoforu;
+            float gazEsik = kamyonMu ? gazHedefHizKmh : bisikletGazHedefHizKmh;
+            float frenEsik = kamyonMu ? frenHedefHizKmh : bisikletFrenHedefHizKmh;
+            float direksiyonEsik = kamyonMu ? direksiyonHedefAci : bisikletDireksiyonHedefAci;
 
             switch (aktifAdim)
             {
                 case TutorialAdim.GazVer:
-                    if (kamyon.Hiz * 3.6f >= gazHedefHizKmh)
+                    if (aktifArac.Hiz * 3.6f >= gazEsik)
                         AdimiTamamla(TutorialAdim.FrenYap);
                     break;
 
                 case TutorialAdim.FrenYap:
-                    if (Mathf.Abs(kamyon.Hiz) * 3.6f <= frenHedefHizKmh)
+                    if (Mathf.Abs(aktifArac.Hiz) * 3.6f <= frenEsik)
                         AdimiTamamla(TutorialAdim.DireksiyonKullan);
                     break;
 
                 case TutorialAdim.DireksiyonKullan:
-                    float fark = Mathf.Abs(Mathf.DeltaAngle(baslangicYaw, kamyon.transform.eulerAngles.y));
-                    if (fark >= direksiyonHedefAci)
+                    float fark = Mathf.Abs(Mathf.DeltaAngle(baslangicYaw, aktifArac.transform.eulerAngles.y));
+                    if (fark >= direksiyonEsik)
+                        AdimiTamamla(kamyonMu ? TutorialAdim.SagSinyalYak : TutorialAdim.Tamamlandi);
+                    break;
+
+                case TutorialAdim.SagSinyalYak:
+                    if (sinyalSistemi == null && aktifArac != null)
+                        sinyalSistemi = aktifArac.GetComponent<SinyalSistemi>();
+
+                    if (sinyalSistemi != null && sinyalSistemi.AktifYon == SinyalYonu.Sag)
                         AdimiTamamla(TutorialAdim.SagAynayaBak);
                     break;
 
@@ -154,7 +237,7 @@ namespace KorNokta.UI
                         if (txtDurum != null)
                         {
                             txtDurum.text = "Aynada tut...";
-                            txtDurum.color = Color.yellow;
+                            txtDurum.color = renkAynadaTut;
                         }
 
                         if (aynaSayac >= aynaBakisSuresi)
@@ -166,7 +249,7 @@ namespace KorNokta.UI
                         if (txtDurum != null)
                         {
                             txtDurum.text = "Bekleniyor...";
-                            txtDurum.color = Color.white;
+                            txtDurum.color = renkBekleniyor;
                         }
                     }
                     break;
@@ -187,14 +270,14 @@ namespace KorNokta.UI
         private bool SagAynayaBakiyorMu()
         {
             Camera cam = AktifKameraBul();
-            if (cam == null || kamyon == null) return false;
+            if (cam == null || aktifArac == null) return false;
 
             Vector3 bakisYatay = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
             if (bakisYatay.sqrMagnitude < 0.001f) return false;
 
-            Vector3 kamyonYatay = Vector3.ProjectOnPlane(kamyon.transform.forward, Vector3.up);
-            float sagAci = kamyonYatay.sqrMagnitude > 0.001f
-                ? Vector3.SignedAngle(kamyonYatay, bakisYatay, Vector3.up)
+            Vector3 aracYatay = Vector3.ProjectOnPlane(aktifArac.transform.forward, Vector3.up);
+            float sagAci = aracYatay.sqrMagnitude > 0.001f
+                ? Vector3.SignedAngle(aracYatay, bakisYatay, Vector3.up)
                 : 0f;
 
             Transform hedef = sagAynaHedefi != null
@@ -236,7 +319,7 @@ namespace KorNokta.UI
             if (txtDurum != null)
             {
                 txtDurum.text = "✓ Tamamlandı!";
-                txtDurum.color = Color.green;
+                txtDurum.color = renkTamamlandi;
             }
 
             yield return new WaitForSecondsRealtime(adimGecisBekleme);
@@ -250,26 +333,72 @@ namespace KorNokta.UI
             aktifAdim = adim;
             aynaSayac = 0f;
 
+            bool kamyonMu = aktifRol == Rol.KamyonSoforu;
+            string toplam = kamyonMu ? "5" : "3";
+
             switch (adim)
             {
                 case TutorialAdim.GazVer:
-                    MetinAyarla("Adım 1 / 4", "Gaz Verme", gazAciklamasi, "Bekleniyor...", Color.white);
+                    MetinAyarla(
+                        $"Adım 1 / {toplam}",
+                        kamyonMu ? "Gaz Verme" : "Hızlanma",
+                        kamyonMu ? gazAciklamasi : bisikletGazAciklamasi,
+                        "Bekleniyor...",
+                        renkBekleniyor
+                    );
                     GorselAyarla(spriteGaz);
                     break;
 
                 case TutorialAdim.FrenYap:
-                    MetinAyarla("Adım 2 / 4", "Fren Yapma", frenAciklamasi, "Bekleniyor...", Color.white);
+                    MetinAyarla(
+                        $"Adım 2 / {toplam}",
+                        "Fren Yapma",
+                        kamyonMu ? frenAciklamasi : bisikletFrenAciklamasi,
+                        "Bekleniyor...",
+                        renkBekleniyor
+                    );
                     GorselAyarla(spriteFren);
                     break;
 
                 case TutorialAdim.DireksiyonKullan:
-                    if (kamyon != null) baslangicYaw = kamyon.transform.eulerAngles.y;
-                    MetinAyarla("Adım 3 / 4", "Direksiyon Kontrolü", direksiyonAciklamasi, "Bekleniyor...", Color.white);
-                    GorselAyarla(spriteDireksiyon);
+                    if (aktifArac != null) baslangicYaw = aktifArac.transform.eulerAngles.y;
+                    MetinAyarla(
+                        $"Adım 3 / {toplam}",
+                        kamyonMu ? "Direksiyon Kontrolü" : "Gidon Kontrolü",
+                        kamyonMu ? direksiyonAciklamasi : bisikletDireksiyonAciklamasi,
+                        "Bekleniyor...",
+                        renkBekleniyor
+                    );
+                    GorselAyarla(kamyonMu ? spriteDireksiyon : spriteGidon);
+                    break;
+
+                case TutorialAdim.SagSinyalYak:
+                    if (sinyalSistemi == null && aktifArac != null)
+                        sinyalSistemi = aktifArac.GetComponent<SinyalSistemi>();
+
+                    if (sinyalSistemi != null)
+                        sinyalSistemi.Ac(SinyalYonu.Yok);
+                    else
+                        Debug.LogWarning("[TutorialYoneticisi] Kamyonda SinyalSistemi bulunamadı.");
+
+                    MetinAyarla(
+                        "Adım 4 / 5",
+                        "Sağ Sinyal Yak",
+                        sinyalAciklamasi,
+                        "Bekleniyor...",
+                        renkBekleniyor
+                    );
+                    GorselAyarla(spriteSinyal);
                     break;
 
                 case TutorialAdim.SagAynayaBak:
-                    MetinAyarla("Adım 4 / 4", "Sağ Aynaya Bak", aynaAciklamasi, "Bekleniyor...", Color.white);
+                    MetinAyarla(
+                        "Adım 5 / 5",
+                        "Sağ Aynaya Bak",
+                        aynaAciklamasi,
+                        "Bekleniyor...",
+                        renkBekleniyor
+                    );
                     GorselAyarla(spriteAyna);
                     break;
 
@@ -279,8 +408,9 @@ namespace KorNokta.UI
                         "Tebrikler!",
                         "Kontrolleri tamamladın.",
                         "Hazırsın",
-                        Color.green
+                        renkTamamlandi
                     );
+                    GorselAyarla(null);
 
                     if (objBitisButonlari != null)
                         objBitisButonlari.SetActive(true);
@@ -321,7 +451,61 @@ namespace KorNokta.UI
             }
             else
             {
+                imgKontrolGorseli.sprite = null;
                 imgKontrolGorseli.enabled = false;
+            }
+        }
+
+        private void PanelKonumunuGuncelle(Rol rol)
+        {
+            Transform hedef = rol == Rol.KamyonSoforu ? kamyonPanelNoktasi : bisikletPanelNoktasi;
+            if (hedef == null) return;
+
+            Transform canvasTransform = tutorialCanvas;
+            if (canvasTransform == null && panelTutorial != null)
+            {
+                Canvas c = panelTutorial.GetComponentInParent<Canvas>(true);
+                if (c != null) canvasTransform = c.transform;
+            }
+
+            if (canvasTransform == null) return;
+
+            canvasTransform.SetParent(hedef, false);
+            canvasTransform.localPosition = Vector3.zero;
+            canvasTransform.localRotation = Quaternion.identity;
+        }
+
+        private void DigerAraciGizle(Rol rol)
+        {
+            if (rolYoneticisi == null) return;
+            var digerBaglanti = rol == Rol.KamyonSoforu ? rolYoneticisi.bisiklet : rolYoneticisi.kamyon;
+            if (digerBaglanti == null || digerBaglanti.arac == null) return;
+
+            GameObject hedefObj = digerBaglanti.arac.gameObject;
+
+            // Güvenlik: Tutorial_Canvas, panel veya VR kamera gizlenecek aracın altındaysa gizleme
+            if (transform.IsChildOf(hedefObj.transform) ||
+                (tutorialCanvas != null && tutorialCanvas.IsChildOf(hedefObj.transform)) ||
+                (panelTutorial != null && panelTutorial.transform.IsChildOf(hedefObj.transform)) ||
+                (rolYoneticisi.xrOrigin != null && rolYoneticisi.xrOrigin.IsChildOf(hedefObj.transform)))
+            {
+                Debug.LogWarning($"[TutorialYoneticisi] {hedefObj.name} gizlenemedi; panel veya kamera onun altında.");
+                return;
+            }
+
+            if (digerBaglanti.otomatik != null) digerBaglanti.otomatik.Sifirla();
+            digerBaglanti.arac.Sifirla();
+
+            hedefObj.SetActive(false);
+            gizlenenAracObjesi = hedefObj;
+        }
+
+        private void DigerAraciGoster()
+        {
+            if (gizlenenAracObjesi != null)
+            {
+                gizlenenAracObjesi.SetActive(true);
+                gizlenenAracObjesi = null;
             }
         }
     }
