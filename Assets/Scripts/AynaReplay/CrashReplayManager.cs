@@ -1,5 +1,3 @@
-// CrashReplayManager.cs
-
 using System;
 using System.Collections;
 using KorNokta.Surus;
@@ -10,10 +8,10 @@ namespace KorNokta.AynaReplay
 {
     public class CrashInfo
     {
-        public string type; // "Vehicle" veya "Door"
+        public string type; // "Vehicle", "Door" veya "Obstacle"
         public AracHareketi hitter;
-        public AracHareketi hitVehicle; // kapı kazasında null
-        public Collider hitObject; // kapı kazasında kapının collider'ı
+        public AracHareketi hitVehicle; // kapı/engel kazasında null
+        public Collider hitObject; // kapı/engel kazasında çarpılan collider
         public float speedKmh;
         public float time;
     }
@@ -32,7 +30,11 @@ namespace KorNokta.AynaReplay
         public float minCrashSpeedKmh = 3f;
         public string doorName = "Kapi";
 
-        public float replaySeconds = 3f; // her kamerada kazadan önceki 4 sn
+        [Header("Engel / Daralma Ayarları")]
+        [Tooltip("Arızalı araç ve üçgen reflektör gibi çarpışmada kaza sayılacak obje adları (kısmi eşleşme).")]
+        public string[] obstacleNames = new string[] { "Arizali", "Ucgen_Reflektor" };
+
+        public float replaySeconds = 3f; // her kamerada kazadan önceki süre
         public float slowMotion = 0.7f; // timeScale
         public float freezeSeconds = 1f;
         public bool resetAfterReplay = true;
@@ -87,6 +89,7 @@ namespace KorNokta.AynaReplay
             AracHareketi.HerhangiBirAracCarpismasi -= OnVehicleCrash;
 
             if (bike != null) bike.EngeleCarpti -= OnBikeHitObstacle;
+            if (truck != null) truck.EngeleCarpti -= OnTruckHitObstacle;
             if (roles != null) roles.SenaryoSifirlandi -= ClearBuffer;
 
             Time.timeScale = 1f;
@@ -114,21 +117,28 @@ namespace KorNokta.AynaReplay
 
             AracHareketi.HerhangiBirAracCarpismasi += OnVehicleCrash;
             bike.EngeleCarpti += OnBikeHitObstacle;
+            truck.EngeleCarpti += OnTruckHitObstacle;
             roles.SenaryoSifirlandi += ClearBuffer;
 
-            SetupTrigger();
+            SetupTrigger(bike);
+            SetupTrigger(truck);
 
         }
 
 
         // kinematic araçlarda OnCollisionEnter çalışmıyo, trigger çalışıyo
-        void SetupTrigger()
+        void SetupTrigger(AracHareketi target)
         {
 
-            var body = bike.GetComponent<BoxCollider>();
+            if (target == null)
+            {
+                return;
+            }
+
+            var body = target.GetComponent<BoxCollider>();
 
             var triggerObject = new GameObject("CrashTrigger");
-            triggerObject.transform.SetParent(bike.transform, false);
+            triggerObject.transform.SetParent(target.transform, false);
 
             var box = triggerObject.AddComponent<BoxCollider>();
             box.isTrigger = true;
@@ -138,13 +148,20 @@ namespace KorNokta.AynaReplay
                 box.center = body.center;
                 box.size = body.size + new Vector3(0.1f, 0.1f, 0.1f);
             }
-            else
+            else if (target == bike)
             {
                 box.center = new Vector3(0f, 0.9f, 0f);
                 box.size = new Vector3(0.7f, 1.9f, 1.9f);
             }
+            else
+            {
+                box.center = new Vector3(0f, 1.5f, 0f);
+                box.size = new Vector3(2.6f, 3.0f, 7.0f);
+            }
 
-            triggerObject.AddComponent<CrashTrigger>().manager = this;
+            var trigger = triggerObject.AddComponent<CrashTrigger>();
+            trigger.manager = this;
+            trigger.owner = target;
 
         }
 
@@ -223,25 +240,48 @@ namespace KorNokta.AynaReplay
         public void OnTriggerCrash(Collider other)
         {
 
+            OnTriggerCrash(other, bike);
+
+        }
+
+
+        public void OnTriggerCrash(Collider other, AracHareketi owner)
+        {
+
             if (other.isTrigger)
             {
                 return; // kör nokta hacmi de trigger, onu sayma
             }
 
+            if (owner == null)
+            {
+                owner = bike;
+            }
+
             Rigidbody rb = other.attachedRigidbody;
             AracHareketi vehicle = rb != null ? rb.GetComponent<AracHareketi>() : null;
 
-            if (vehicle == null || vehicle == bike)
+            if (vehicle == owner)
             {
                 return;
             }
 
-            float speed = Mathf.Max(Mathf.Abs(vehicle.Hiz), Mathf.Abs(bike.Hiz));
+            // Araç değilse arızalı araç veya üçgen reflektör gibi engel mi kontrol et
+            if (vehicle == null)
+            {
+                if (IsObstacle(other.transform))
+                {
+                    TriggerObstacleCrash(owner, other, Mathf.Abs(owner.Hiz));
+                }
+                return;
+            }
+
+            float speed = Mathf.Max(Mathf.Abs(vehicle.Hiz), Mathf.Abs(owner.Hiz));
 
             CrashInfo info = new CrashInfo();
             info.type = "Vehicle";
-            info.hitter = vehicle;
-            info.hitVehicle = bike;
+            info.hitter = vehicle == bike ? owner : vehicle;
+            info.hitVehicle = info.hitter == owner ? vehicle : owner;
             info.speedKmh = speed * 3.6f;
             info.time = Time.time;
 
@@ -269,19 +309,94 @@ namespace KorNokta.AynaReplay
         void OnBikeHitObstacle(Collider other, float speed)
         {
 
-            if (!IsDoor(other.transform))
+            HandleObstacleHit(bike, other, speed);
+
+        }
+
+
+        void OnTruckHitObstacle(Collider other, float speed)
+        {
+
+            HandleObstacleHit(truck, other, speed);
+
+        }
+
+
+        void HandleObstacleHit(AracHareketi hitter, Collider other, float speed)
+        {
+
+            if (hitter == null || other == null)
+            {
+                return;
+            }
+
+            // Engel kontrolünü kapıdan önce yap: Arizali_Arac altındaki olası "Kapi" adlarını Door sanmasın
+            if (IsObstacle(other.transform))
+            {
+                TriggerObstacleCrash(hitter, other, Mathf.Abs(speed));
+                return;
+            }
+
+            if (hitter == bike && IsDoor(other.transform))
+            {
+                CrashInfo info = new CrashInfo();
+                info.type = "Door";
+                info.hitter = bike;
+                info.hitObject = other;
+                info.speedKmh = Mathf.Abs(speed) * 3.6f;
+                info.time = Time.time;
+
+                StartCrash(info);
+            }
+
+        }
+
+
+        void TriggerObstacleCrash(AracHareketi hitter, Collider other, float speed)
+        {
+
+            // Yapay zeka aracı engele sürterse oyuncuya kaza yazma ve kamerasını açma
+            if (roles != null && roles.OyuncuAraci != null && hitter != roles.OyuncuAraci)
             {
                 return;
             }
 
             CrashInfo info = new CrashInfo();
-            info.type = "Door";
-            info.hitter = bike;
+            info.type = "Obstacle";
+            info.hitter = hitter;
             info.hitObject = other;
             info.speedKmh = speed * 3.6f;
             info.time = Time.time;
 
             StartCrash(info);
+
+        }
+
+
+        bool IsObstacle(Transform t)
+        {
+
+            if (obstacleNames == null || obstacleNames.Length == 0)
+            {
+                return false;
+            }
+
+            // Alt mesh collider'ları için parent zincirinde yukarı çık
+            for (int i = 0; i < 6 && t != null; i++)
+            {
+                for (int j = 0; j < obstacleNames.Length; j++)
+                {
+                    string key = obstacleNames[j];
+                    if (!string.IsNullOrEmpty(key) && t.name.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return true;
+                    }
+                }
+
+                t = t.parent;
+            }
+
+            return false;
 
         }
 
@@ -339,10 +454,18 @@ namespace KorNokta.AynaReplay
             IsReplaying = true;
 
             bool isDoorCrash = info.type == "Door";
-            bool useTruck = !isDoorCrash && truck != null && truck.gameObject.activeInHierarchy;
+            bool isVehicleCrash = info.type == "Vehicle";
+            bool isObstacleCrash = info.type == "Obstacle";
+
+            bool truckActive = truck != null && truck.gameObject.activeInHierarchy;
+            // Kamyon sahnede aktifse kayıttan oynat ki replay sırasında kendi kendine sürmesin
+            bool replayTruckPose = !isDoorCrash && truckActive;
+            // İki açılı (kamyon + bisiklet) replay yalnızca ikisi çarpıştığında oynar
+            bool showBothAngles = isVehicleCrash && truckActive;
+            bool showTruckOnly = isObstacleCrash && info.hitter == truck && truckActive;
             bool useDoor = isDoorCrash && doorHinge != null && doorHinge.gameObject.activeInHierarchy;
 
-            AracHareketi[] vehicles = useTruck ? new[] { truck, bike } : new[] { bike };
+            AracHareketi[] vehicles = replayTruckPose ? new[] { truck, bike } : new[] { bike };
             RigidbodyInterpolation[] oldInterpolation = new RigidbodyInterpolation[vehicles.Length];
 
             for (int i = 0; i < vehicles.Length; i++)
@@ -379,15 +502,21 @@ namespace KorNokta.AynaReplay
 
             Time.timeScale = slowMotion;
 
-            if (useTruck)
+            if (showBothAngles)
             {
                 MoveHead(Rol.KamyonSoforu);
                 ShowLabel("Tekrar 1/2: Kamyon şoförünün gözünden");
-                yield return PlayFrames(last.time, true, false);
+                yield return PlayFrames(last.time, replayTruckPose, false);
 
                 MoveHead(Rol.Bisikletli);
                 ShowLabel("Tekrar 2/2: Bisikletlinin gözünden");
-                yield return PlayFrames(last.time, true, false);
+                yield return PlayFrames(last.time, replayTruckPose, false);
+            }
+            else if (showTruckOnly)
+            {
+                MoveHead(Rol.KamyonSoforu);
+                ShowLabel("Tekrar: Kamyon şoförünün gözünden");
+                yield return PlayFrames(last.time, replayTruckPose, false);
             }
             else if (isDoorCrash && doorReplayCamera != null && doorReplayCamera.gameObject.activeInHierarchy)
             {
@@ -403,13 +532,13 @@ namespace KorNokta.AynaReplay
             {
                 MoveHead(Rol.Bisikletli);
                 ShowLabel("Tekrar: Bisikletlinin gözünden");
-                yield return PlayFrames(last.time, false, useDoor);
+                yield return PlayFrames(last.time, replayTruckPose, useDoor);
             }
 
             Time.timeScale = 1f;
             ShowLabel(null);
 
-            ApplyFrame(last, useTruck, useDoor); // araçlar ve kapı kaza anındaki hâlinde kalsın
+            ApplyFrame(last, replayTruckPose, useDoor); // araçlar ve kapı kaza anındaki hâlinde kalsın
 
             for (int i = 0; i < vehicles.Length; i++)
             {

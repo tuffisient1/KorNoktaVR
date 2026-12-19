@@ -5,7 +5,7 @@ namespace KorNokta.UI
 {
     /// <summary>
     /// Seçilen senaryoya göre ilgili sahne gruplarını, atmosferi, skybox'ı,
-    /// araç fiziğini, yapay zeka sürüş ayarlarını, farları ve Dooring mekaniğini yönetir.
+    /// araç fiziğini, yapay zeka sürüş rotalarını, farları, Dooring ve Daralma mekaniğini yönetir.
     /// Çıkışta tüm değerleri orijinal hâline döndürür.
     /// </summary>
     public class SenaryoYoneticisi : MonoBehaviour
@@ -31,6 +31,24 @@ namespace KorNokta.UI
         public Transform dooringBisikletBaslangic;
         [Tooltip("Opsiyonel: boş bırakılırsa Grup_Dooring içindeki KapiAcilmaTetikleyici otomatik bulunur")]
         public KapiAcilmaTetikleyici dooringKapisi;
+
+        [Header("Daralma Ayarları")]
+        [Tooltip("Daralma senaryosunda kamyonun başlayacağı özel nokta (Baslangic_Kamyon)")]
+        public Transform daralmaKamyonBaslangic;
+        [Tooltip("Daralma senaryosunda bisikletin başlayacağı özel nokta (Baslangic_Bisiklet)")]
+        public Transform daralmaBisikletBaslangic;
+        [Tooltip("Kullanıcı bisikletliyken yapay zeka kamyonun takip edeceği rota (çocuk objeleri sırayla noktadır)")]
+        public Transform daralmaKamyonRotasi;
+        [Tooltip("Kullanıcı kamyon şoförüyken yapay zeka bisikletlinin takip edeceği rota (çocuk objeleri sırayla noktadır)")]
+        public Transform daralmaBisikletRotasi;
+        [Tooltip("0 veya eksi bırakılırsa OtomatikSurus üzerindeki varsayılan ileri bakış korunur")]
+        public float daralmaKamyonIleriBakis = 6f;
+        [Tooltip("Şerit değişiminde virajı kesmemesi için bisiklette daha kısa ileri bakış önerilir (ör. 3.5)")]
+        public float daralmaBisikletIleriBakis = 3.5f;
+        [Tooltip("0 veya eksi bırakılırsa varsayılan hedef hız kullanılır")]
+        public float daralmaKamyonHedefHiz = 25f;
+        [Tooltip("0 veya eksi bırakılırsa varsayılan hedef hız kullanılır")]
+        public float daralmaBisikletHedefHiz = 16f;
 
         [Header("Yağmurlu Hava - Görsel & Ses")]
         public Light anaGunesIsigi;
@@ -72,11 +90,6 @@ namespace KorNokta.UI
         private bool skyboxDegisti = false;
         private bool kamyonGizlendi = false;
 
-        // Dooring bisiklet başlangıç dönüşü
-        private bool bisikletTasindi = false;
-        private Vector3 dooringOncesiBisikletPos;
-        private Quaternion dooringOncesiBisikletRot;
-
         // Orijinal atmosfer
         private Material origSkybox;
         private float origIsikSiddeti;
@@ -106,7 +119,7 @@ namespace KorNokta.UI
         private void Awake()
         {
             OrijinalDegerleriKaydet();
-            EfektleriTemizle(false, false, false);
+            EfektleriTemizle(false, false, false, false, false);
             GruplariAyarla(null);
         }
 
@@ -243,7 +256,18 @@ namespace KorNokta.UI
         {
             OrijinalDegerleriKaydet();
             bool dooringMi = senaryo == SenaryoTuru.Dooring;
-            EfektleriTemizle(senaryo != SenaryoTuru.YagmurluHava, !dooringMi, !dooringMi);
+            bool daralmaMi = senaryo == SenaryoTuru.DaralmaSeritDegistirme;
+            bool bisikletOzelKonum = (dooringMi && rol == Rol.Bisikletli && dooringBisikletBaslangic != null)
+                || (daralmaMi && daralmaBisikletBaslangic != null);
+            bool kamyonOzelKonum = daralmaMi && daralmaKamyonBaslangic != null;
+
+            EfektleriTemizle(
+                senaryo != SenaryoTuru.YagmurluHava,
+                !dooringMi,
+                !bisikletOzelKonum,
+                !kamyonOzelKonum,
+                !daralmaMi
+            );
 
             AktifSenaryo = senaryo;
             AktifRol = rol;
@@ -264,6 +288,7 @@ namespace KorNokta.UI
                     break;
                 case SenaryoTuru.DaralmaSeritDegistirme:
                     GruplariAyarla(grupDaralma);
+                    DaralmaUygula();
                     break;
             }
 
@@ -275,7 +300,7 @@ namespace KorNokta.UI
             OrijinalDegerleriKaydet();
             SenaryoAktif = false;
             AktifSenaryo = SenaryoTuru.KamyonSagaDonus;
-            EfektleriTemizle(true, true, true);
+            EfektleriTemizle(true, true, true, true, true);
             GruplariAyarla(null);
         }
 
@@ -286,16 +311,10 @@ namespace KorNokta.UI
             if (AktifSenaryo == SenaryoTuru.Dooring)
             {
                 DooringKapilariniSifirla();
-                if (AktifRol == Rol.Bisikletli)
+                if (AktifRol == Rol.Bisikletli && kamyonSistemiObjesi != null && kamyonSistemiObjesi.activeSelf)
                 {
-                    if (kamyonSistemiObjesi != null && kamyonSistemiObjesi.activeSelf)
-                    {
-                        kamyonSistemiObjesi.SetActive(false);
-                        kamyonGizlendi = true;
-                    }
-
-                    if (dooringBisikletBaslangic != null)
-                        BisikletiKonumaTasi(dooringBisikletBaslangic.position, dooringBisikletBaslangic.rotation);
+                    kamyonSistemiObjesi.SetActive(false);
+                    kamyonGizlendi = true;
                 }
             }
         }
@@ -314,43 +333,34 @@ namespace KorNokta.UI
 
                 if (dooringBisikletBaslangic != null && bisikletArac != null)
                 {
-                    if (!bisikletTasindi)
-                    {
-                        dooringOncesiBisikletPos = bisikletArac.transform.position;
-                        dooringOncesiBisikletRot = bisikletArac.transform.rotation;
-                        bisikletTasindi = true;
-                    }
-
-                    BisikletiKonumaTasi(dooringBisikletBaslangic.position, dooringBisikletBaslangic.rotation);
+                    bisikletArac.OzelBaslangicAyarla(dooringBisikletBaslangic.position, dooringBisikletBaslangic.rotation);
                 }
             }
         }
 
-        private void BisikletiKonumaTasi(Vector3 hedefPos, Quaternion hedefRot)
+        private void DaralmaUygula()
         {
-            if (bisikletArac == null) return;
+            if (daralmaKamyonBaslangic != null && kamyonArac != null)
+                kamyonArac.OzelBaslangicAyarla(daralmaKamyonBaslangic.position, daralmaKamyonBaslangic.rotation);
 
-            Transform t = bisikletArac.transform;
-            CharacterController cc = bisikletArac.GetComponent<CharacterController>();
-            bool ccAcikti = cc != null && cc.enabled;
-            if (ccAcikti) cc.enabled = false;
+            if (daralmaBisikletBaslangic != null && bisikletArac != null)
+                bisikletArac.OzelBaslangicAyarla(daralmaBisikletBaslangic.position, daralmaBisikletBaslangic.rotation);
 
-            Rigidbody rb = bisikletArac.GetComponent<Rigidbody>();
-            if (rb != null)
+            if (kamyonOtomatikSurus != null)
             {
-                if (!rb.isKinematic)
-                {
-                    rb.linearVelocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
-                }
-                rb.position = hedefPos;
-                rb.rotation = hedefRot;
+                if (daralmaKamyonRotasi != null)
+                    kamyonOtomatikSurus.RotaAyarla(daralmaKamyonRotasi, daralmaKamyonHedefHiz, -1f, daralmaKamyonIleriBakis, -1f);
+                else
+                    kamyonOtomatikSurus.VarsayilanRotayaDon();
             }
 
-            t.SetPositionAndRotation(hedefPos, hedefRot);
-
-            if (ccAcikti) cc.enabled = true;
-            Physics.SyncTransforms();
+            if (bisikletOtomatikSurus != null)
+            {
+                if (daralmaBisikletRotasi != null)
+                    bisikletOtomatikSurus.RotaAyarla(daralmaBisikletRotasi, daralmaBisikletHedefHiz, -1f, daralmaBisikletIleriBakis, -1f);
+                else
+                    bisikletOtomatikSurus.VarsayilanRotayaDon();
+            }
         }
 
         private void DooringKapilariniSifirla()
@@ -450,7 +460,12 @@ namespace KorNokta.UI
                 || sonSisRengi != yagmurSisRengi;
         }
 
-        private void EfektleriTemizle(bool skyboxuSifirla = true, bool kamyonuGeriAc = true, bool bisikletiGeriAl = true)
+        private void EfektleriTemizle(
+            bool skyboxuSifirla = true,
+            bool kamyonuGeriAc = true,
+            bool bisikletKonumSifirla = true,
+            bool kamyonKonumSifirla = true,
+            bool rotalariSifirla = true)
         {
             if (yagmurSesi != null && yagmurSesi.isPlaying)
                 yagmurSesi.Stop();
@@ -464,10 +479,16 @@ namespace KorNokta.UI
                 kamyonGizlendi = false;
             }
 
-            if (bisikletiGeriAl && bisikletTasindi && bisikletArac != null)
+            if (bisikletKonumSifirla && bisikletArac != null)
+                bisikletArac.VarsayilanBaslangicaDon();
+
+            if (kamyonKonumSifirla && kamyonArac != null)
+                kamyonArac.VarsayilanBaslangicaDon();
+
+            if (rotalariSifirla)
             {
-                BisikletiKonumaTasi(dooringOncesiBisikletPos, dooringOncesiBisikletRot);
-                bisikletTasindi = false;
+                if (kamyonOtomatikSurus != null) kamyonOtomatikSurus.VarsayilanRotayaDon();
+                if (bisikletOtomatikSurus != null) bisikletOtomatikSurus.VarsayilanRotayaDon();
             }
 
             if (!orijinallerKaydedildi) return;
@@ -538,6 +559,23 @@ namespace KorNokta.UI
             if (grupDooring != null) grupDooring.SetActive(grupDooring == aktifGrup);
             if (grupYagmurluHava != null) grupYagmurluHava.SetActive(grupYagmurluHava == aktifGrup);
             if (grupDaralma != null) grupDaralma.SetActive(grupDaralma == aktifGrup);
+        }
+
+        private void OnDrawGizmos()
+        {
+            RotaCiz(daralmaKamyonRotasi, Color.cyan);
+            RotaCiz(daralmaBisikletRotasi, Color.green);
+        }
+
+        private void RotaCiz(Transform rota, Color renk)
+        {
+            if (rota == null) return;
+            Gizmos.color = renk;
+            for (int i = 0; i < rota.childCount; i++)
+            {
+                Gizmos.DrawSphere(rota.GetChild(i).position, 0.35f);
+                if (i > 0) Gizmos.DrawLine(rota.GetChild(i - 1).position, rota.GetChild(i).position);
+            }
         }
     }
 }

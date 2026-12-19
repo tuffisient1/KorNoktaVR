@@ -1,5 +1,4 @@
-// CrashTrigger.cs
-
+using KorNokta.Surus;
 using UnityEngine;
 
 namespace KorNokta.AynaReplay
@@ -8,6 +7,7 @@ namespace KorNokta.AynaReplay
     {
 
         public CrashReplayManager manager;
+        public AracHareketi owner;
 
 
         void OnTriggerEnter(Collider other)
@@ -18,11 +18,9 @@ namespace KorNokta.AynaReplay
                 return;
             }
 
-            manager.OnTriggerCrash(other);
+            manager.OnTriggerCrash(other, owner);
 
         }
 
     }
 }
-
-// CrashTrigger.cs

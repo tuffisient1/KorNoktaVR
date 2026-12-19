@@ -12,7 +12,7 @@ namespace KorNokta.Surus
         [Tooltip("Çocukları sırayla rota noktalarıdır")] public Transform rota;
         public float hedefHizKmh = 30f;
         public float virajHizKmh = 12f;
-        [Tooltip("Direksiyon bu orandan fazla kırılınca viraj hızına düşülür")] [Range(0, 1)] public float virajEsigi = 0.35f;
+        [Tooltip("Direksiyon bu orandan fazla kırılınca viraj hızına düşülür")][Range(0, 1)] public float virajEsigi = 0.35f;
         public float ileriBakis = 7f;
         [Tooltip("Varsa: dönüşten önce otomatik sinyal verir (bisikletli kamyonun sinyalini görebilsin)")] public SinyalSistemi sinyal;
         [Tooltip("Dönüşten kaç metre önce sinyal verilsin")] public float sinyalMesafesi = 30f;
@@ -28,6 +28,60 @@ namespace KorNokta.Surus
 
         int hedefIndeks;
         int sinyalVerilenNokta = -1;
+
+        Transform varsayilanRota;
+        float varsayilanHedefHizKmh;
+        float varsayilanVirajHizKmh;
+        float varsayilanIleriBakis;
+        float varsayilanDurmaMesafesi;
+        bool varsayilanKaydedildi;
+
+        void Awake()
+        {
+            VarsayilanlariKaydet();
+        }
+
+        void VarsayilanlariKaydet()
+        {
+            if (varsayilanKaydedildi) return;
+            varsayilanRota = rota;
+            varsayilanHedefHizKmh = hedefHizKmh;
+            varsayilanVirajHizKmh = virajHizKmh;
+            varsayilanIleriBakis = ileriBakis;
+            varsayilanDurmaMesafesi = durmaMesafesi;
+            varsayilanKaydedildi = true;
+        }
+
+        /// <summary>Senaryoya özel rota ve isteğe bağlı sürüş parametreleri atar (0 veya eksi olanlar varsayılanı korur).</summary>
+        public void RotaAyarla(
+            Transform yeniRota,
+            float yeniHedefHiz = -1f,
+            float yeniVirajHiz = -1f,
+            float yeniIleriBakis = -1f,
+            float yeniDurmaMesafesi = -1f)
+        {
+            VarsayilanlariKaydet();
+            if (yeniRota != null) rota = yeniRota;
+            hedefHizKmh = yeniHedefHiz > 0f ? yeniHedefHiz : varsayilanHedefHizKmh;
+            virajHizKmh = yeniVirajHiz > 0f ? yeniVirajHiz : varsayilanVirajHizKmh;
+            ileriBakis = yeniIleriBakis > 0f ? yeniIleriBakis : varsayilanIleriBakis;
+            durmaMesafesi = yeniDurmaMesafesi > 0f ? yeniDurmaMesafesi : varsayilanDurmaMesafesi;
+            bool calisiyordu = Calisiyor;
+            Sifirla();
+            if (calisiyordu) Baslat();
+        }
+
+        /// <summary>Rota ve sürüş parametrelerini Inspector'daki varsayılan değerlere döndürür.</summary>
+        public void VarsayilanRotayaDon()
+        {
+            VarsayilanlariKaydet();
+            rota = varsayilanRota;
+            hedefHizKmh = varsayilanHedefHizKmh;
+            virajHizKmh = varsayilanVirajHizKmh;
+            ileriBakis = varsayilanIleriBakis;
+            durmaMesafesi = varsayilanDurmaMesafesi;
+            Sifirla();
+        }
 
         public void Baslat() { Calisiyor = true; Bitti = false; }
         public void Durdur() { Calisiyor = false; Direksiyon = Gaz = 0; Fren = 1; }

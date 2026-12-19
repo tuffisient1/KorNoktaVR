@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using KorNokta.Surus;
 using KorNokta.AynaReplay;
 
@@ -8,29 +8,29 @@ public class BehaviorScoreManager : MonoBehaviour
     public AracHareketi truckMovement;
     public AracHareketi cyclistMovement;
 
-    [Header("Hız Sınırı Ayarları (km/s)")]
+    [Header("HÃ½z SÃ½nÃ½rÃ½ AyarlarÃ½ (km/s)")]
     public float truckSpeedLimitKmh = 30f;
     public float cyclistSpeedLimitKmh = 20f;
     public int speedPenaltyPoints = 5;
     public float speedPenaltyCooldown = 3f;
 
-    [Header("Puan Tabanı ve Geçme Barajı")]
-    public int startingScore = 60; // Her rol 60 taban puanla başlar
+    [Header("Puan TabanÃ½ ve GeÃ§me BarajÃ½")]
+    public int startingScore = 60; // Her rol 60 taban puanla baÃ¾lar
     public int passingScoreThreshold = 75;
 
-    [Header("Kamyon Sürücüsü Değerlendirmesi (0-100)")]
+    [Header("Kamyon SÃ¼rÃ¼cÃ¼sÃ¼ DeÃ°erlendirmesi (0-100)")]
     public int truckScore = 0;
     public int truckSpeedViolations = 0;
     public bool truckCrashOccurred = false;
     public string truckCrashReason = "";
 
-    [Header("Bisikletli Değerlendirmesi (0-100)")]
+    [Header("Bisikletli DeÃ°erlendirmesi (0-100)")]
     public int cyclistScore = 0;
     public int cyclistSpeedViolations = 0;
     public bool cyclistCrashOccurred = false;
     public string cyclistCrashReason = "";
 
-    [Header("Anlık Durum (Sadece Okuma)")]
+    [Header("AnlÃ½k Durum (Sadece Okuma)")]
     public bool isTruckRole = true;
     public float currentActiveSpeedKmh;
 
@@ -51,7 +51,7 @@ public class BehaviorScoreManager : MonoBehaviour
         cyclistCrashReason = "";
     }
 
-    // Seçili rol için değerlendirmeyi başlatır
+    // SeÃ§ili rol iÃ§in deÃ°erlendirmeyi baÃ¾latÃ½r
     public void StartTrackingForRole(bool asTruck, bool resetRoleScore = true)
     {
         isTruckRole = asTruck;
@@ -77,7 +77,7 @@ public class BehaviorScoreManager : MonoBehaviour
         lastSpeedPenaltyTime = -Mathf.Infinity;
         isTrackingActive = true;
 
-        Debug.Log($"[BAŞLADI] {(isTruckRole ? "Kamyon Sürücüsü" : "Bisikletli")} değerlendirmesi başladı (Başlangıç Puanı: {startingScore}/100).");
+        Debug.Log($"[BAÃLADI] {(isTruckRole ? "Kamyon SÃ¼rÃ¼cÃ¼sÃ¼" : "Bisikletli")} deÃ°erlendirmesi baÃ¾ladÃ½ (BaÃ¾langÃ½Ã§ PuanÃ½: {startingScore}/100).");
     }
     public void StopTracking()
     {
@@ -111,12 +111,12 @@ public class BehaviorScoreManager : MonoBehaviour
                 if (isTruckRole)
                 {
                     truckSpeedViolations++;
-                    ApplyPenalty(speedPenaltyPoints, $"Kamyon hız sınırı aşıldı ({currentActiveSpeedKmh:F1} km/s)");
+                    ApplyPenalty(speedPenaltyPoints, $"Kamyon hÃ½z sÃ½nÃ½rÃ½ aÃ¾Ã½ldÃ½ ({currentActiveSpeedKmh:F1} km/s)");
                 }
                 else
                 {
                     cyclistSpeedViolations++;
-                    ApplyPenalty(speedPenaltyPoints, $"Bisikletli hız sınırı aşıldı ({currentActiveSpeedKmh:F1} km/s)");
+                    ApplyPenalty(speedPenaltyPoints, $"Bisikletli hÃ½z sÃ½nÃ½rÃ½ aÃ¾Ã½ldÃ½ ({currentActiveSpeedKmh:F1} km/s)");
                 }
             }
         }
@@ -131,13 +131,13 @@ public class BehaviorScoreManager : MonoBehaviour
         {
             if (truckCrashOccurred) return;
             truckScore = Mathf.Clamp(truckScore + points, 0, 100);
-            Debug.Log($"[KAMYON PUAN] {reason}: +{points} | Kamyon Puanı: {truckScore}/100");
+            Debug.Log($"[KAMYON PUAN] {reason}: +{points} | Kamyon PuanÃ½: {truckScore}/100");
         }
         else
         {
             if (cyclistCrashOccurred) return;
             cyclistScore = Mathf.Clamp(cyclistScore + points, 0, 100);
-            Debug.Log($"[BİSİKLETLİ PUAN] {reason}: +{points} | Bisikletli Puanı: {cyclistScore}/100");
+            Debug.Log($"[BÃSÃKLETLÃ PUAN] {reason}: +{points} | Bisikletli PuanÃ½: {cyclistScore}/100");
         }
     }
 
@@ -150,13 +150,13 @@ public class BehaviorScoreManager : MonoBehaviour
         {
             if (truckCrashOccurred) return;
             truckScore = Mathf.Clamp(truckScore - points, 0, 100);
-            Debug.Log($"[KAMYON CEZA] {reason}: -{points} | Kamyon Puanı: {truckScore}/100");
+            Debug.Log($"[KAMYON CEZA] {reason}: -{points} | Kamyon PuanÃ½: {truckScore}/100");
         }
         else
         {
             if (cyclistCrashOccurred) return;
             cyclistScore = Mathf.Clamp(cyclistScore - points, 0, 100);
-            Debug.Log($"[BİSİKLETLİ CEZA] {reason}: -{points} | Bisikletli Puanı: {cyclistScore}/100");
+            Debug.Log($"[BÃSÃKLETLÃ CEZA] {reason}: -{points} | Bisikletli PuanÃ½: {cyclistScore}/100");
         }
     }
 
@@ -169,7 +169,7 @@ public class BehaviorScoreManager : MonoBehaviour
             truckCrashOccurred = true;
             truckCrashReason = reason;
             truckScore = 0;
-            Debug.Log($"[KAMYON KAZA] Başarısız: {reason}");
+            Debug.Log($"[KAMYON KAZA] BaÃ¾arÃ½sÃ½z: {reason}");
         }
         else
         {
@@ -177,13 +177,13 @@ public class BehaviorScoreManager : MonoBehaviour
             cyclistCrashOccurred = true;
             cyclistCrashReason = reason;
             cyclistScore = 0;
-            Debug.Log($"[BİSİKLETLİ KAZA] Başarısız: {reason}");
+            Debug.Log($"[BÃSÃKLETLÃ KAZA] BaÃ¾arÃ½sÃ½z: {reason}");
         }
 
         StopTracking();
     }
 
-    //2.kişiden eklendi
+    //2.kiÃ¾iden eklendi
     private void OnEnable()
     {
         CrashReplayManager.OnCrash += HandleCrash;
@@ -196,14 +196,46 @@ public class BehaviorScoreManager : MonoBehaviour
 
     private void HandleCrash(CrashInfo info)
     {
-        string reason = info.type == "Door"
-            ? "Açılan araç kapısına çarpıldı"
-            : $"{info.hitter.name} ile çarpışma ({info.speedKmh:F0} km/s)";
+        if (info == null)
+            return;
+
+        string reason;
+        if (info.type == "Door")
+        {
+            reason = "AÃ§Ä±lan araÃ§ kapÄ±sÄ±na Ã§arpÄ±ldÄ±";
+        }
+        else if (info.type == "Obstacle")
+        {
+            reason = GetObstacleCrashReason(info.hitObject);
+        }
+        else
+        {
+            string otherName = isTruckRole ? "Bisikletli" : "Kamyon";
+            reason = $"{otherName} ile Ã§arpÄ±ÅŸma ({info.speedKmh:F0} km/s)";
+        }
 
         RegisterCrash(reason);
     }
 
-    // Rol bazlı Geçti / Kaldı kontrolleri 
+    private string GetObstacleCrashReason(Collider hitObject)
+    {
+        if (hitObject == null)
+            return "Engele Ã§arpÄ±ldÄ±";
+
+        Transform t = hitObject.transform;
+        for (int i = 0; i < 6 && t != null; i++)
+        {
+            if (t.name.IndexOf("Ucgen_Reflektor", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return "ÃœÃ§gen reflektÃ¶re Ã§arpÄ±ldÄ±";
+            if (t.name.IndexOf("Arizali", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Yolda kalan araca Ã§arpÄ±ldÄ±";
+            t = t.parent;
+        }
+
+        return $"{hitObject.name} engeline Ã§arpÄ±ldÄ±";
+    }
+
+    // Rol bazlÄ± GeÃ§ti / KaldÄ± kontrolleri
     public bool IsTruckPassed()
     {
         return !truckCrashOccurred && truckScore >= passingScoreThreshold;
@@ -218,9 +250,10 @@ public class BehaviorScoreManager : MonoBehaviour
     {
         StopTracking();
 
-        Debug.Log("========== NİHAİ PERFORMANS KARNESİ ==========");
-        Debug.Log($"KAMYON SÜRÜCÜSÜ : {truckScore}/100 | Durum: {(IsTruckPassed() ? "BAŞARILI" : "BAŞARISIZ")} (Hız İhlali: {truckSpeedViolations})");
-        Debug.Log($"BİSİKLETLİ      : {cyclistScore}/100 | Durum: {(IsCyclistPassed() ? "BAŞARILI" : "BAŞARISIZ")} (Hız İhlali: {cyclistSpeedViolations})");
+        Debug.Log("========== NÄ°HAÄ° PERFORMANS KARNESÄ° ==========");
+        Debug.Log($"KAMYON SÃœRÃœCÃœSÃœ : {truckScore}/100 | Durum: {(IsTruckPassed() ? "BAÅARILI" : "BAÅARISIZ")} (HÄ±z Ä°hlali: {truckSpeedViolations})");
+        Debug.Log($"BÄ°SÄ°KLETLÄ°      : {cyclistScore}/100 | Durum: {(IsCyclistPassed() ? "BAÅARILI" : "BAÅARISIZ")} (HÄ±z Ä°hlali: {cyclistSpeedViolations})");
         Debug.Log("==============================================");
     }
+
 }

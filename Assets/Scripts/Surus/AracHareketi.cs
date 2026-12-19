@@ -25,7 +25,7 @@ namespace KorNokta.Surus
         [Tooltip("Ön ve arka dingil arası (m)")] public float dingilMesafesi = 5f;
         [Tooltip("Arka dingilin aracın merkezine göre yerel Z konumu")] public float arkaDingilZ = -2f;
         [Tooltip("Klavyede direksiyonun dönme hızı (birim/sn)")] public float direksiyonHizi = 2f;
-        [Tooltip("Hız arttıkça direksiyon hassasiyetini azalt (0 = kapalı)")] [Range(0, 1)] public float hizdaDireksiyonAzalmasi = 0.4f;
+        [Tooltip("Hız arttıkça direksiyon hassasiyetini azalt (0 = kapalı)")][Range(0, 1)] public float hizdaDireksiyonAzalmasi = 0.4f;
 
         [Header("Engel ve geri vites")]
         [Tooltip("Bina, ağaç, direk gibi çarpışma kutusu olan engellerde dur")] public bool engelKontrolu = true;
@@ -59,6 +59,9 @@ namespace KorNokta.Surus
         Rigidbody rb;
         Vector3 baslangicKonum;
         Quaternion baslangicDonus;
+        Vector3 aktifBaslangicKonum;
+        Quaternion aktifBaslangicDonus;
+        bool baslangicKaydedildi;
 
         public void GirdiAyarla(MonoBehaviour kaynak)
         {
@@ -70,23 +73,56 @@ namespace KorNokta.Surus
             girdiKaynagi = kaynak;
         }
 
+        void BaslangiciKaydet()
+        {
+            if (rb == null) rb = GetComponent<Rigidbody>();
+            baslangicKonum = transform.position;
+            baslangicDonus = transform.rotation;
+            aktifBaslangicKonum = baslangicKonum;
+            aktifBaslangicDonus = baslangicDonus;
+            baslangicKaydedildi = true;
+        }
+
         protected virtual void Awake()
         {
             rb = GetComponent<Rigidbody>();
             rb.isKinematic = true;
             rb.useGravity = false;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
-            baslangicKonum = transform.position;
-            baslangicDonus = transform.rotation;
+            if (!baslangicKaydedildi) BaslangiciKaydet();
         }
 
-        /// <summary>Aracı sahnenin başındaki konumuna döndürür ve durdurur.</summary>
+        /// <summary>Senaryoya özel başlangıç konumunu atar ve aracı oraya sıfırlar.</summary>
+        public void OzelBaslangicAyarla(Vector3 konum, Quaternion donus)
+        {
+            if (!baslangicKaydedildi) BaslangiciKaydet();
+            aktifBaslangicKonum = konum;
+            aktifBaslangicDonus = donus;
+            Sifirla();
+        }
+
+        /// <summary>Senaryo özel konumunu kaldırıp sahnedeki orijinal başlangıç noktasına döndürür.</summary>
+        public void VarsayilanBaslangicaDon()
+        {
+            if (!baslangicKaydedildi) BaslangiciKaydet();
+            aktifBaslangicKonum = baslangicKonum;
+            aktifBaslangicDonus = baslangicDonus;
+            Sifirla();
+        }
+
+        /// <summary>Aracı aktif başlangıç konumuna (senaryo özel noktası veya sahne başı) döndürür ve durdurur.</summary>
         public virtual void Sifirla()
         {
+            if (!baslangicKaydedildi) BaslangiciKaydet();
             Hiz = 0; DireksiyonDegeri = 0; TekerAcisi = 0; KatEdilenYol = 0;
-            rb.position = baslangicKonum;
-            rb.rotation = baslangicDonus;
-            transform.SetPositionAndRotation(baslangicKonum, baslangicDonus);
+            geriBekleme = 0f; sonCarpmaZamani = -10f;
+            if (rb != null)
+            {
+                rb.position = aktifBaslangicKonum;
+                rb.rotation = aktifBaslangicDonus;
+            }
+            transform.SetPositionAndRotation(aktifBaslangicKonum, aktifBaslangicDonus);
+            Physics.SyncTransforms();
             GorselGuncelle(0f);
         }
 
