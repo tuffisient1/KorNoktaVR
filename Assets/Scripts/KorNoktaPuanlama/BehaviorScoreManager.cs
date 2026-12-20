@@ -36,6 +36,7 @@ public class BehaviorScoreManager : MonoBehaviour
 
     private float lastSpeedPenaltyTime = -Mathf.Infinity;
     private bool isTrackingActive;
+    public bool IsTracking => isTrackingActive;
 
 
     public void ResetAllScores()

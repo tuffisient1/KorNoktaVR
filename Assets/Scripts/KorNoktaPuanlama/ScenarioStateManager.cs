@@ -26,6 +26,13 @@ public class ScenarioStateManager : MonoBehaviour
     private Rol lastSyncedRole;
     private bool hasInitializedRole = false;
 
+    void Awake()
+    {
+        // sahnede boş bırakılmışsa bul (ayna sayaçları ve kör nokta bilgisi için gerekli)
+        if (mirrorScoreManager == null) mirrorScoreManager = FindFirstObjectByType<MirrorScoreManager>();
+        if (blindSpotManager == null) blindSpotManager = FindFirstObjectByType<BlindSpotManager>();
+    }
+
     void Start()
     {
         rolYoneticisi = RolYoneticisi.Ornek;
@@ -143,7 +150,7 @@ public class ScenarioStateManager : MonoBehaviour
                     blindSpotManager.SetTrainingMode(isTrainingMode);
 
                 if (mirrorScoreManager != null && resetScore)
-                    mirrorScoreManager.totalScore = 0;
+                    mirrorScoreManager.ResetChecks();
 
                 if (behaviorScoreManager != null)
                     behaviorScoreManager.StartTrackingForRole(asTruck: true, resetRoleScore: resetScore);
@@ -158,7 +165,7 @@ public class ScenarioStateManager : MonoBehaviour
                     blindSpotManager.SetTrainingMode(isTrainingMode);
 
                 if (mirrorScoreManager != null && resetScore)
-                    mirrorScoreManager.totalScore = 0;
+                    mirrorScoreManager.ResetChecks();
 
                 if (behaviorScoreManager != null)
                     behaviorScoreManager.StartTrackingForRole(asTruck: false, resetRoleScore: resetScore);

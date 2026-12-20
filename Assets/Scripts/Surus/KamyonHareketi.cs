@@ -23,6 +23,7 @@ namespace KorNokta.Surus
 
         [Header("Geri vites ikazı")]
         public bool geriIkazi = true;
+        [Range(0f, 1f)] public float geriIkazSesi = 0.15f;
         AudioSource ikazSesi;
 
         protected override void Awake()
@@ -45,13 +46,14 @@ namespace KorNokta.Surus
             ikazSesi.spatialBlend = 1f;
             ikazSesi.minDistance = 3f;
             ikazSesi.maxDistance = 40f;
-            ikazSesi.volume = 0.5f;
+            ikazSesi.volume = geriIkazSesi;
         }
 
         void Update()
         {
             if (ikazSesi == null) return;
             bool cal = geriIkazi && GeriGidiyor;
+            ikazSesi.volume = geriIkazSesi;   // Play sırasında Inspector'dan ayarlanabilsin
             if (cal && !ikazSesi.isPlaying) ikazSesi.Play();
             else if (!cal && ikazSesi.isPlaying) ikazSesi.Stop();
         }
@@ -67,7 +69,7 @@ namespace KorNokta.Surus
                 if (t < 0.45f)
                 {
                     float zarf = Mathf.Clamp01(t / 0.01f) * Mathf.Clamp01((0.45f - t) / 0.01f);
-                    veri[i] = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 1000f * t)) * 0.35f * zarf;
+                    veri[i] = Mathf.Sin(2f * Mathf.PI * 1000f * t) * 0.35f * zarf;
                 }
             }
             var c = AudioClip.Create("GeriVitesIkazi", hz, 1, hz, false);

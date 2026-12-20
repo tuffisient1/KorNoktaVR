@@ -13,9 +13,20 @@ public class MirrorScoreManager : MonoBehaviour
     public bool leftChecked;
     public bool rightChecked;
     public int totalScore;
+    public int leftCheckCount;       // bu sürüşte puan kazandıran kontrol sayısı (karne için)
+    public int rightCheckCount;
 
     private float lastLeftCheck = -Mathf.Infinity;
     private float lastRightCheck = -Mathf.Infinity;
+
+    /// <summary>Yeni sürüş başlarken sayaçları sıfırlar.</summary>
+    public void ResetChecks()
+    {
+        totalScore = 0;
+        leftCheckCount = rightCheckCount = 0;
+        leftChecked = rightChecked = false;
+        lastLeftCheck = lastRightCheck = -Mathf.Infinity;
+    }
 
     private void Start()
     {
@@ -38,7 +49,10 @@ public class MirrorScoreManager : MonoBehaviour
                 lastLeftCheck = currentTime;
 
                 if (behaviorScoreManager != null)
+                {
+                    if (behaviorScoreManager.IsTracking) leftCheckCount++;
                     behaviorScoreManager.AddPoints(checkPoints, "Sol ayna kontrolü");
+                }
             }
         }
         else
@@ -51,7 +65,10 @@ public class MirrorScoreManager : MonoBehaviour
                 lastRightCheck = currentTime;
 
                 if (behaviorScoreManager != null)
+                {
+                    if (behaviorScoreManager.IsTracking) rightCheckCount++;
                     behaviorScoreManager.AddPoints(checkPoints, "Sağ ayna kontrolü");
+                }
             }
         }
     }
@@ -71,7 +88,10 @@ public class MirrorScoreManager : MonoBehaviour
                 lastLeftCheck = currentTime;
 
                 if (behaviorScoreManager != null)
+                {
+                    if (behaviorScoreManager.IsTracking) leftCheckCount++;
                     behaviorScoreManager.AddPoints(checkPoints, "Bisikletli sol omuz kontrolü");
+                }
             }
         }
         else
@@ -84,7 +104,10 @@ public class MirrorScoreManager : MonoBehaviour
                 lastRightCheck = currentTime;
 
                 if (behaviorScoreManager != null)
+                {
+                    if (behaviorScoreManager.IsTracking) rightCheckCount++;
                     behaviorScoreManager.AddPoints(checkPoints, "Bisikletli sağ omuz kontrolü");
+                }
             }
         }
     }

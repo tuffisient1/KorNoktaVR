@@ -16,11 +16,12 @@ Ana sahne: `Assets/Scenes/KorNokta_AnaSahne.unity`
 
 | Kontrol | İş |
 |---|---|
-| Grip | Direksiyonu / gidonu tut |
+| Grip | Direksiyonu dış çemberinden, gidonu uçlarından tut (tek ya da iki el) |
 | Sağ tetik | Gaz (bisiklette pedal) |
 | Sol tetik | Fren, durunca basılı tutulursa geri vites |
 | Sol analog çubuk sola / sağa | Sol / sağ sinyal |
 | Sol menü tuşu | Kafayı koltuğa hizala |
+| Sol Y | Duraklat / menü |
 
 ## Gözlüksüz test
 
@@ -29,8 +30,8 @@ Ana sahne: `Assets/Scenes/KorNokta_AnaSahne.unity`
 | W / S | Gaz / fren |
 | A / D | Direksiyon / gidon |
 | Q / E | Sol / sağ sinyal |
-| Tab | Rol değiştir |
 | R | Senaryoyu başa al |
+| Esc | Duraklat / menü |
 | Fareyle sürükle | Etrafa bak |
 
 ## Sahnede

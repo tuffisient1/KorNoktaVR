@@ -41,10 +41,10 @@ namespace KorNokta.Surus
             if (s != null) sinyal = s.AktifYon == SinyalYonu.Yok ? "  |  Sinyal: kapalı" : $"  |  Sinyal: <color=#ffb020>{(s.AktifYon == SinyalYonu.Sol ? "← sol" : "sağ →")}</color>";
 
             string tuslar = KlavyeGirdisi.SimulatorAcik
-                ? "XR Device Simulator açık: sürüş kontrolcülerle\nF1 rol değiştir   F2 başa al   F3 koltuğa hizala   F4 direksiyon testi"
+                ? "XR Device Simulator açık: sürüş kontrolcülerle\n" + (y.menudeBasla ? "" : "F1 rol değiştir   ") + "F2 başa al   F3 koltuğa hizala   F4 direksiyon testi"
                 : "W/↑ gaz   S/↓/Boşluk fren (durunca basılı tut: geri)   A/D direksiyon\n" +
-                  (s != null ? "Q/E sinyal   " : "") + "Tab rol değiştir   R başa al   F3 koltuğa hizala   H rehberi gizle\n" +
-                  "Fareyle sürükle: etrafa bak   Orta tık: öne bak";
+                  (s != null ? "Q/E sinyal   " : "") + (y.menudeBasla ? "" : "Tab rol değiştir   ") + "R başa al   F3 koltuğa hizala   H rehberi gizle\n" +
+                  "Fareyle sürükle: etrafa bak   Orta tık: öne bak   Esc: duraklat / menü";
 
             string metin = $"<b>{rol}</b>   {hiz}{sinyal}\n{tuslar}";
             var boyut = yazi.CalcSize(new GUIContent(metin));

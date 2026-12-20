@@ -12,7 +12,7 @@ namespace KorNokta.Surus
     /// Kullanıcının hangi aracı sürdüğünü yönetir: VR kamerasını (XR Origin) o aracın koltuğuna taşır,
     /// o araca oyuncu girdisini, diğerine otomatik sürüşü verir.
     /// Menü (Öğrenci 4) bu sınıfı çağırır:  RolYoneticisi.Ornek.RolSec(Rol.Bisikletli);
-    /// Test tuşları: Tab/F1 = rol değiştir, R/F2 = başa al, F3 = koltuğa hizala, F4 = direksiyon testi (XR Device Simulator Tab ve R kullanır).
+    /// Test tuşları: Tab/F1 = rol değiştir (yalnızca menudeBasla kapalıyken), R/F2 = başa al, F3 = koltuğa hizala, F4 = direksiyon testi (XR Device Simulator Tab ve R kullanır).
     /// VR: sol kontrolcü menü tuşu = koltuğa hizala.
     /// </summary>
     public class RolYoneticisi : MonoBehaviour
@@ -188,7 +188,8 @@ namespace KorNokta.Surus
             var k = Keyboard.current;
             // Tab / R: simülatör yokken (simülatör bu tuşları kendisi kullanır). F1 / F2 her zaman çalışır.
             bool simulatorYok = !KlavyeGirdisi.SimulatorAcik;
-            if (k.f1Key.wasPressedThisFrame || (simulatorYok && k.tabKey.wasPressedThisFrame)) RolSec(Diger(AktifRol));
+            // Rol menüden seçilir; sürüş ortasında değişmesin. Tuş yalnızca menüsüz test sahnesinde (menudeBasla kapalı) çalışır.
+            if (!menudeBasla && (k.f1Key.wasPressedThisFrame || (simulatorYok && k.tabKey.wasPressedThisFrame))) RolSec(Diger(AktifRol));
             if (k.f2Key.wasPressedThisFrame || (simulatorYok && k.rKey.wasPressedThisFrame)) Sifirla();
             if (Keyboard.current.f3Key.wasPressedThisFrame) KoltugaHizala();
             if (Keyboard.current.f4Key.wasPressedThisFrame && Baglanti(AktifRol).vrDireksiyon != null)

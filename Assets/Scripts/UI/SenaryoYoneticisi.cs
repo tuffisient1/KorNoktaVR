@@ -1,5 +1,6 @@
 using UnityEngine;
 using KorNokta.Surus;
+using KorNokta.Gorev;
 
 namespace KorNokta.UI
 {
@@ -80,6 +81,19 @@ namespace KorNokta.UI
         [Range(1f, 2.5f)] public float otoDurmaMesafesiCarpani = 1.4f;
         public float yagmurKamyonHizSiniri = 22f;
         public float yagmurBisikletHizSiniri = 15f;
+
+        [Header("Gece Sürüşü")]
+        [Tooltip("Gökyüzü parlaklığı (gündüz gökyüzüne göre)")]
+        [Range(0.005f, 0.3f)] public float geceGokyuzuCarpani = 0.15f;
+        public Color geceGokyuzuTonu = new Color(0.32f, 0.42f, 0.68f);
+        [Tooltip("Ay ışığı (güneşin şiddetine göre)")]
+        [Range(0f, 0.3f)] public float geceIsikCarpani = 0.05f;
+        public Color geceIsikRengi = new Color(0.55f, 0.66f, 1f);
+        public Color geceSisRengi = new Color(0.015f, 0.02f, 0.035f);
+        [Range(0.001f, 0.05f)] public float geceSisYogunlugu = 0.007f;
+
+        private SokakLambalari sokakLambalari;
+        private Material geceSkybox;
 
         public SenaryoTuru AktifSenaryo { get; private set; } = SenaryoTuru.KamyonSagaDonus;
         public Rol AktifRol { get; private set; } = Rol.KamyonSoforu;
@@ -286,6 +300,10 @@ namespace KorNokta.UI
                     GruplariAyarla(grupYagmurluHava);
                     YagmuruUygula();
                     break;
+                case SenaryoTuru.Gece:
+                    GruplariAyarla(grupSagaDonus);   // trafik akışı sağa dönüşle aynı
+                    GeceUygula();
+                    break;
                 case SenaryoTuru.DaralmaSeritDegistirme:
                     GruplariAyarla(grupDaralma);
                     DaralmaUygula();
@@ -377,6 +395,35 @@ namespace KorNokta.UI
                         kapilar[i].Sifirla();
                 }
             }
+        }
+
+        private void GeceUygula()
+        {
+            if (origSkybox != null)
+            {
+                if (geceSkybox == null) geceSkybox = new Material(origSkybox) { name = "Gokyuzu_Gece" };
+                if (geceSkybox.HasProperty("_Exposure")) geceSkybox.SetFloat("_Exposure", origSkybox.GetFloat("_Exposure") * geceGokyuzuCarpani);
+                if (geceSkybox.HasProperty("_Tint")) geceSkybox.SetColor("_Tint", geceGokyuzuTonu);
+                RenderSettings.skybox = geceSkybox;
+                skyboxDegisti = true;
+                DynamicGI.UpdateEnvironment();   // ortam ışığı ve yansımalar da kararsın
+            }
+
+            if (anaGunesIsigi != null)
+            {
+                anaGunesIsigi.intensity = origIsikSiddeti * geceIsikCarpani;
+                anaGunesIsigi.color = geceIsikRengi;
+            }
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = geceSisRengi;
+            RenderSettings.fogDensity = geceSisYogunlugu;
+
+            FarlariAyarla(true);
+            if (sokakLambalari == null && !TryGetComponent(out sokakLambalari))
+                sokakLambalari = gameObject.AddComponent<SokakLambalari>();
+            sokakLambalari.Ayarla(true);
         }
 
         private void YagmuruUygula()
@@ -471,6 +518,7 @@ namespace KorNokta.UI
                 yagmurSesi.Stop();
 
             FarlariAyarla(false);
+            if (sokakLambalari != null) sokakLambalari.Ayarla(false);
             DooringKapilariniSifirla();
 
             if (kamyonuGeriAc && kamyonGizlendi && kamyonSistemiObjesi != null)

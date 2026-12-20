@@ -4,11 +4,12 @@ using TMPro;
 using Unity.XR.CoreUtils;
 using KorNokta.Surus;
 using KorNokta.AynaReplay;
+using KorNokta.Gorev;
 
 namespace KorNokta.UI
 {
     public enum OyunModu { Tutorial, Egitim, Sinav }
-    public enum SenaryoTuru { KamyonSagaDonus, Dooring, YagmurluHava, DaralmaSeritDegistirme }
+    public enum SenaryoTuru { KamyonSagaDonus, Dooring, YagmurluHava, DaralmaSeritDegistirme, Gece }
 
     public class VRMenuYoneticisi : MonoBehaviour
     {
@@ -46,6 +47,12 @@ namespace KorNokta.UI
         public SenaryoTuru seciliSenaryo = SenaryoTuru.KamyonSagaDonus;
         public Rol seciliRol = Rol.KamyonSoforu;
 
+        /// <summary>Sürüş sürüyor mu (menü ve puan kartında false).</summary>
+        public bool OyunAktif { get; private set; }
+        [HideInInspector] public GorevYoneticisi gorevYoneticisi;
+        [HideInInspector] public DuraklatmaMenusu duraklatmaMenusu;
+        private KarneGeriBildirimi geriBildirim;
+
         private CrashInfo sonKaza;
 
         private void OnEnable()
@@ -70,7 +77,54 @@ namespace KorNokta.UI
         private void Start()
         {
             if (rolYoneticisi == null) rolYoneticisi = RolYoneticisi.Ornek;
+            // sahne dosyasına dokunmamak için (git çakışması) çalışırken eklenir
+            if (!TryGetComponent(out gorevYoneticisi)) gorevYoneticisi = gameObject.AddComponent<GorevYoneticisi>();
+            if (!TryGetComponent(out duraklatmaMenusu)) duraklatmaMenusu = gameObject.AddComponent<DuraklatmaMenusu>();
+            if (!TryGetComponent(out geriBildirim)) geriBildirim = gameObject.AddComponent<KarneGeriBildirimi>();
+            GeceDugmesiEkle();
+
+            // Bu ikisi sahnede kapalı: açılmazsa VR kontrolcüsünün ışını menü düğmelerine basamaz
+            var girdi = FindAnyObjectByType<UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule>();
+            if (girdi != null) girdi.enableXRInput = true;
+            if (TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster isin)) isin.enabled = true;
+
             AnaMenuyeDon();
+        }
+
+        // Senaryo ekranına "Gece Sürüşü" düğmesi: yağmur düğmesinin kopyası
+        private void GeceDugmesiEkle()
+        {
+            if (panelSenaryoSecimi == null || panelSenaryoSecimi.transform.Find("Btn_Gece") != null) return;
+            Transform ornek = panelSenaryoSecimi.transform.Find("Btn_YagmurluHava");
+            if (ornek == null) return;
+
+            GameObject yeni = Instantiate(ornek.gameObject, panelSenaryoSecimi.transform);
+            yeni.name = "Btn_Gece";
+            yeni.transform.SetSiblingIndex(ornek.GetSiblingIndex() + 1);
+            Button dugme = yeni.GetComponent<Button>();
+            dugme.onClick = new Button.ButtonClickedEvent();
+            dugme.onClick.AddListener(Buton_SenaryoGece);
+            TMP_Text yazi = yeni.GetComponentInChildren<TMP_Text>(true);
+            if (yazi != null) yazi.text = "Gece Sürüşü";
+
+            // altı düğme panele sığsın
+            var dizilim = panelSenaryoSecimi.GetComponent<VerticalLayoutGroup>();
+            if (dizilim != null) dizilim.spacing = 10f;
+            foreach (Button b in panelSenaryoSecimi.GetComponentsInChildren<Button>(true))
+            {
+                var rt = (RectTransform)b.transform;
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 66f);
+            }
+        }
+
+        // Menüdeyken araçlar ve test tuşları kapalı: arka planda sürüş ya da kaza olmasın
+        private void SurusuAc(bool acik)
+        {
+            OyunAktif = acik;
+            if (rolYoneticisi == null) return;
+            rolYoneticisi.testTuslari = acik;
+            if (rolYoneticisi.kamyon?.arac != null) rolYoneticisi.kamyon.arac.enabled = acik;
+            if (rolYoneticisi.bisiklet?.arac != null) rolYoneticisi.bisiklet.arac.enabled = acik;
         }
 
         // --- 1. EKRAN: MOD SEÇİMİ BUTONLARI ---
@@ -175,6 +229,12 @@ namespace KorNokta.UI
             SenaryoyuBaslat();
         }
 
+        public void Buton_SenaryoGece()
+        {
+            seciliSenaryo = SenaryoTuru.Gece;
+            SenaryoyuBaslat();
+        }
+
         public void Buton_SenaryoGeriDon()
         {
             PanelAc(panelRolSecimi);
@@ -184,6 +244,9 @@ namespace KorNokta.UI
         public void SenaryoyuBaslat()
         {
             sonKaza = null;
+            if (duraklatmaMenusu != null) duraklatmaMenusu.Kapat();
+            if (gorevYoneticisi != null) gorevYoneticisi.Durdur();
+            SurusuAc(true);
             TumPanelleriKapat();
 
             bool korNoktalarGorunur = (seciliMod != OyunModu.Sinav);
@@ -222,12 +285,18 @@ namespace KorNokta.UI
                 }
             }
 
+            if (gorevYoneticisi != null) gorevYoneticisi.Baslat();
+
             Debug.Log($"[MENÜ] Başladı -> Mod: {seciliMod} | Rol: {seciliRol} | Senaryo: {seciliSenaryo}");
         }
 
         // --- SENARYO SONU PUAN KARTI ---
         public void PuanKartiniGoster()
         {
+            if (duraklatmaMenusu != null) duraklatmaMenusu.Kapat();
+            if (gorevYoneticisi != null) gorevYoneticisi.Durdur();
+            SurusuAc(false);
+
             if (tutorialYoneticisi != null)
                 tutorialYoneticisi.TutorialDurdur();
 
@@ -269,9 +338,12 @@ namespace KorNokta.UI
                 string kazaSatiri = KazaMetniOlustur(kamyonMu, kaza, yedekNeden);
                 txtDetay.text = $"Mod: {ModAdi(seciliMod)}\nSenaryo: {SenaryoAdi(seciliSenaryo)}\nHız İhlali: {hizIhlali}\n{kazaSatiri}";
             }
+
+            if (geriBildirim != null)
+                geriBildirim.Yaz(sonKaza);
         }
 
-        private string ModAdi(OyunModu mod)
+        public string ModAdi(OyunModu mod)
         {
             switch (mod)
             {
@@ -282,13 +354,14 @@ namespace KorNokta.UI
             }
         }
 
-        private string SenaryoAdi(SenaryoTuru senaryo)
+        public string SenaryoAdi(SenaryoTuru senaryo)
         {
             switch (senaryo)
             {
                 case SenaryoTuru.KamyonSagaDonus: return "Kamyon Sağa Dönüş";
                 case SenaryoTuru.Dooring: return "Kapı Açılması (Dooring)";
                 case SenaryoTuru.YagmurluHava: return "Yağmurlu Hava";
+                case SenaryoTuru.Gece: return "Gece Sürüşü";
                 case SenaryoTuru.DaralmaSeritDegistirme: return "Daralma / Şerit Değiştirme";
                 default: return senaryo.ToString();
             }
@@ -314,6 +387,9 @@ namespace KorNokta.UI
                         break;
                     case SenaryoTuru.YagmurluHava:
                         baglam = " (Yağışlı hava)";
+                        break;
+                    case SenaryoTuru.Gece:
+                        baglam = " (Gece sürüşü)";
                         break;
                     case SenaryoTuru.DaralmaSeritDegistirme:
                         baglam = " (Daralma / şerit değiştirme)";
@@ -351,6 +427,10 @@ namespace KorNokta.UI
 
         public void AnaMenuyeDon()
         {
+            if (duraklatmaMenusu != null) duraklatmaMenusu.Kapat();
+            if (gorevYoneticisi != null) gorevYoneticisi.Durdur();
+            SurusuAc(false);
+
             if (tutorialYoneticisi != null)
                 tutorialYoneticisi.TutorialDurdur();
 
