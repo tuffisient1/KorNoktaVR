@@ -1,15 +1,15 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 public class MirrorScoreManager : MonoBehaviour
 {
-    [Header("Merkezi Puan Yöneticisi")]
+    [Header("Merkezi Puan YÃ¶neticisi")]
     public BehaviorScoreManager behaviorScoreManager;
 
-    [Header("Kontrol Puanlarý ve Süresi")]
-    public int checkPoints = 8;      // Her düzenli ayna veya omuz kontrolü +8 puan
-    public float checkCooldown = 4f; // Ayný yöne tekrar bakýþ için bekleme süresi (sn)
+    [Header("Kontrol PuanlarÄ± ve SÃ¼resi")]
+    public int checkPoints = 8;      // Her dÃ¼zenli ayna veya omuz kontrolÃ¼ +8 puan
+    public float checkCooldown = 4f; // AynÄ± yÃ¶ne tekrar bakÄ±ÅŸ iÃ§in bekleme sÃ¼resi (sn)
 
-    [Header("Kontrol Durumlarý (Sadece Okuma)")]
+    [Header("Kontrol DurumlarÄ± (Sadece Okuma)")]
     public bool leftChecked;
     public bool rightChecked;
     public int totalScore;
@@ -23,7 +23,7 @@ public class MirrorScoreManager : MonoBehaviour
             behaviorScoreManager = FindFirstObjectByType<BehaviorScoreManager>();
     }
 
-    // Kamyon Sürücüsü: Sað ve Sol Ayna Kontrolü
+    // Kamyon SÃ¼rÃ¼cÃ¼sÃ¼: SaÄŸ ve Sol Ayna KontrolÃ¼
     public void RegisterMirrorCheck(bool isLeft)
     {
         float currentTime = Time.time;
@@ -38,7 +38,7 @@ public class MirrorScoreManager : MonoBehaviour
                 lastLeftCheck = currentTime;
 
                 if (behaviorScoreManager != null)
-                    behaviorScoreManager.AddPoints(checkPoints, "Sol ayna kontrolü");
+                    behaviorScoreManager.AddPoints(checkPoints, "Sol ayna kontrolÃ¼");
             }
         }
         else
@@ -51,12 +51,12 @@ public class MirrorScoreManager : MonoBehaviour
                 lastRightCheck = currentTime;
 
                 if (behaviorScoreManager != null)
-                    behaviorScoreManager.AddPoints(checkPoints, "Sað ayna kontrolü");
+                    behaviorScoreManager.AddPoints(checkPoints, "SaÄŸ ayna kontrolÃ¼");
             }
         }
     }
 
-    // Bisikletli: Sað ve Sol Omuz Üstü Bakýþ (Shoulder Check)
+    // Bisikletli: SaÄŸ ve Sol Omuz ÃœstÃ¼ BakÄ±ÅŸ (Shoulder Check)
     public void RegisterShoulderCheck(bool isLeft)
     {
         float currentTime = Time.time;
@@ -71,7 +71,7 @@ public class MirrorScoreManager : MonoBehaviour
                 lastLeftCheck = currentTime;
 
                 if (behaviorScoreManager != null)
-                    behaviorScoreManager.AddPoints(checkPoints, "Bisikletli sol omuz kontrolü");
+                    behaviorScoreManager.AddPoints(checkPoints, "Bisikletli sol omuz kontrolÃ¼");
             }
         }
         else
@@ -84,7 +84,7 @@ public class MirrorScoreManager : MonoBehaviour
                 lastRightCheck = currentTime;
 
                 if (behaviorScoreManager != null)
-                    behaviorScoreManager.AddPoints(checkPoints, "Bisikletli sað omuz kontrolü");
+                    behaviorScoreManager.AddPoints(checkPoints, "Bisikletli saÄŸ omuz kontrolÃ¼");
             }
         }
     }

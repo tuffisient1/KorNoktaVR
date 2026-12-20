@@ -8,7 +8,7 @@ public class CyclistShoulderCheckDetector : MonoBehaviour
     public MirrorScoreManager scoreManager;
 
     [Header("Rol Durumu")]
-    public bool isCyclistMode = false; // Bisikletli moduna geçildiðinde true yapýlmalý
+    public bool isCyclistMode = false; // Bisikletli moduna geçildiðinde true 
 
     [Header("Omuz Üstü Bakýþ (Shoulder Check) Ayarlarý")]
     [Tooltip("Baþýn gövdeye göre en az kaç derece dönmesi gerektiði (Örn: 50 derece)")]

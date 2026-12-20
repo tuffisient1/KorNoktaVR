@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using KorNokta.Surus;
 using UnityEngine.InputSystem;
 public enum SimulationState
@@ -13,9 +13,9 @@ public class ScenarioStateManager : MonoBehaviour
 {
     [Header("Mevcut Durum")]
     public SimulationState currentState = SimulationState.MainMenu;
-    public bool isTrainingMode = true; // true: Eðitim (kör noktalar görünür), false: Sýnav (gizli)
+    public bool isTrainingMode = true; // true: EÄŸitim (kÃ¶r noktalar gÃ¶rÃ¼nÃ¼r), false: SÄ±nav (gizli)
 
-    [Header("Modül 3 Yöneticileri")]
+    [Header("ModÃ¼l 3 YÃ¶neticileri")]
     public BlindSpotManager blindSpotManager;
     public MirrorScoreManager mirrorScoreManager;
     public BehaviorScoreManager behaviorScoreManager;
@@ -51,12 +51,12 @@ public class ScenarioStateManager : MonoBehaviour
     void Update()
     {
 
-        // Gerçeðe yakýn kamyon ana aynasý ayarlarý (arka þeridi gösterir, yan dibi göstermez)
+        // GerÃ§eÄŸe yakÄ±n kamyon ana aynasÄ± ayarlarÄ± (arka ÅŸeridi gÃ¶sterir, yan dibi gÃ¶stermez)
         if (KorNokta.AynaReplay.MirrorManager.Instance != null)
         {
             var mirror = KorNokta.AynaReplay.MirrorManager.Instance;
-            mirror.rightFov = 35f;      // Sað ayna (hafif dýþbükey, arka sað þeridi rahat görür)
-            mirror.leftFov = 32f;       // Sol ayna (arka sol þerit ve kasa hizasý)
+            mirror.rightFov = 35f;      // SaÄŸ ayna (hafif dÄ±ÅŸbÃ¼key, arka saÄŸ ÅŸeridi rahat gÃ¶rÃ¼r)
+            mirror.leftFov = 32f;       // Sol ayna (arka sol ÅŸerit ve kasa hizasÄ±)
             mirror.outwardAngle = 2.5f; 
             mirror.downAngle = 2.5f;   
         }
@@ -64,7 +64,7 @@ public class ScenarioStateManager : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
         {
             SetTrainingMode(!isTrainingMode);
-            Debug.Log($"[MOD DEÐÝÞTÝ] Aktif Mod: {(isTrainingMode ? "EÐÝTÝM (Kör Noktalar Açýk)" : "SINAV (Kör Noktalar Gizli)")}");
+            Debug.Log($"[MOD DEÄžÄ°ÅžTÄ°] Aktif Mod: {(isTrainingMode ? "EÄžÄ°TÄ°M (KÃ¶r Noktalar AÃ§Ä±k)" : "SINAV (KÃ¶r Noktalar Gizli)")}");
         } 
        
         if (rolYoneticisi == null)
@@ -96,14 +96,14 @@ public class ScenarioStateManager : MonoBehaviour
         }
     }
 
-    // Senaryo sýfýrlandýðýnda (örneðin kaza replay'i bitip reset atýldýðýnda) mevcut rolü yeniden baþlat
+    // Senaryo sÄ±fÄ±rlandÄ±ÄŸÄ±nda (Ã¶rneÄŸin kaza replay'i bitip reset atÄ±ldÄ±ÄŸÄ±nda) mevcut rolÃ¼ yeniden baÅŸlat
     private void OnScenarioReset()
     {
         if (rolYoneticisi != null)
             SyncWithRolYoneticisi(rolYoneticisi.AktifRol, resetScore: true);
     }
 
-    // 4. Kiþinin UI (Ana Menü / Mod Seçimi) butonlarýndan çaðýracaðý metotlar
+    // 4. KiÅŸinin UI (Ana MenÃ¼ / Mod SeÃ§imi) butonlarÄ±ndan Ã§aÄŸÄ±racaÄŸÄ± metotlar
     public void SetTrainingMode(bool training)
     {
         isTrainingMode = training;
@@ -149,11 +149,11 @@ public class ScenarioStateManager : MonoBehaviour
                     behaviorScoreManager.StartTrackingForRole(asTruck: true, resetRoleScore: resetScore);
 
                 SetRoleDetectors(isTruck: true, isCyclist: false);
-                Debug.Log($"[DURUM] Kamyon Sürücüsü Modu Aktif ({(isTrainingMode ? "Eðitim" : "Sýnav")})");
+                Debug.Log($"[DURUM] Kamyon SÃ¼rÃ¼cÃ¼sÃ¼ Modu Aktif ({(isTrainingMode ? "EÄŸitim" : "SÄ±nav")})");
                 break;
 
             case SimulationState.CyclistMode:
-                // Bisikletli rolünde de eðitim modundaysa kör noktalar görünür kalýr, sýnavda gizlenir
+                // Bisikletli rolÃ¼nde de eÄŸitim modundaysa kÃ¶r noktalar gÃ¶rÃ¼nÃ¼r kalÄ±r, sÄ±navda gizlenir
                 if (blindSpotManager != null)
                     blindSpotManager.SetTrainingMode(isTrainingMode);
 
@@ -164,7 +164,7 @@ public class ScenarioStateManager : MonoBehaviour
                     behaviorScoreManager.StartTrackingForRole(asTruck: false, resetRoleScore: resetScore);
 
                 SetRoleDetectors(isTruck: false, isCyclist: true);
-                Debug.Log("[DURUM] Bisikletli Rolü Aktif!");
+                Debug.Log("[DURUM] Bisikletli RolÃ¼ Aktif!");
                 break;
 
             case SimulationState.ScenarioCompleted:
@@ -192,20 +192,20 @@ public class ScenarioStateManager : MonoBehaviour
         style.alignment = TextAnchor.MiddleCenter;
 
         string modMetni = isTrainingMode
-            ? "MOD: EÐÝTÝM (Kör Noktalar Açýk)\n[M] Tuþu: Sýnav Moduna Geç"
-            : "MOD: SINAV (Kör Noktalar Gizli)\n[M] Tuþu: Eðitim Moduna Geç";
+            ? "MOD: EÄžÄ°TÄ°M (KÃ¶r Noktalar AÃ§Ä±k)\n[M] TuÅŸu: SÄ±nav Moduna GeÃ§"
+            : "MOD: SINAV (KÃ¶r Noktalar Gizli)\n[M] TuÅŸu: EÄŸitim Moduna GeÃ§";
 
         GUI.Box(new Rect(Screen.width - 310, 15, 295, 55), modMetni, style);
     } 
 
-    // Inspector'dan hýzlý test komutlarý
-    [ContextMenu("TEST - Eðitim Modunu Aç")]
+    // Inspector'dan hÄ±zlÄ± test komutlarÄ±
+    [ContextMenu("TEST - EÄŸitim Modunu AÃ§")]
     public void TestEnableTraining() => SetTrainingMode(true);
 
-    [ContextMenu("TEST - Sýnav Modunu Aç (Kör Noktalar Gizli)")]
+    [ContextMenu("TEST - SÄ±nav Modunu AÃ§ (KÃ¶r Noktalar Gizli)")]
     public void TestEnableExam() => SetTrainingMode(false);
 
-    [ContextMenu("TEST - Senaryoyu Bitir ve Karneyi Gör")]
+    [ContextMenu("TEST - Senaryoyu Bitir ve Karneyi GÃ¶r")]
     public void TestFinishScenario() => CompleteScenario();
 }
 
