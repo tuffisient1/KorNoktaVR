@@ -6,25 +6,41 @@ public class BlindSpotShapeGenerator : MonoBehaviour
     [Header("Materyal ve Yükseklik")]
     public Material korNoktaMateryali;
     public float hacimYuksekligi = 1.6f;
-    public float yerdenYukseklik = 0.05f; 
+    public float yerdenYukseklik = 0.05f;
 
-    [Header("Kamyon Gövde Sýnýrlarý (Merkeze Göre)")]
-    public float kamyonYariGenislik = 1.25f;
-    public float kabinOnZ = 3.5f;
-    public float aynaZ = 2.4f;
-    public float kasaArkaZ = -3.5f;
+    [Header("1. Ön Kör Nokta Köþeleri (X, Z)")]
+    public Vector2[] onNoktalar = new Vector2[]
+    {
+        new Vector2(-1.48f, 4.70f),
+        new Vector2( 1.48f, 4.70f),
+        new Vector2( 1.63f, 6.90f),
+        new Vector2(-1.63f, 6.90f)
+    };
 
-    [Header("1. Ön ve Arka Kör Nokta Boyutlarý")]
-    public float onKorNoktaUzunluk = 2.5f;
-    public float arkaKorNoktaUzunluk = 3.5f;
+    [Header("2. Arka Kör Nokta Köþeleri (X, Z)")]
+    public Vector2[] arkaNoktalar = new Vector2[]
+    {
+        new Vector2(-1.48f, -7.90f),
+        new Vector2( 1.48f, -7.90f),
+        new Vector2( 1.48f, -4.40f),
+        new Vector2(-1.48f, -4.40f)
+    };
 
-    [Header("2. Sol Kör Nokta (Dar Üçgen/Yamuk)")]
-    public float solArkaZ = -0.5f;
-    public float solDisGenislik = 2.2f;
+    [Header("3. Sol Kör Nokta Köþeleri (X, Z)")]
+    public Vector2[] solNoktalar = new Vector2[]
+    {
+        new Vector2(-1.48f,  3.10f),
+        new Vector2(-1.48f, -3.80f),
+        new Vector2(-2.68f,  1.20f)
+    };
 
-    [Header("3. Sað Kör Nokta (Geniþ ve Uzun Üçgen/Yamuk)")]
-    public float sagArkaZ = -5.5f;
-    public float sagDisGenislik = 4.2f;
+    [Header("4. Sað Kör Nokta Köþeleri (X, Z)")]
+    public Vector2[] sagNoktalar = new Vector2[]
+    {
+        new Vector2(1.48f,  4.40f),
+        new Vector2(3.98f,  2.80f),
+        new Vector2(1.48f, -4.40f)
+    };
 
     [Header("Oluþturulan Bölgeler")]
     public Transform generatedRoot;
@@ -51,7 +67,6 @@ public class BlindSpotShapeGenerator : MonoBehaviour
         for (int i = generatedRoot.childCount - 1; i >= 0; i--)
         {
             Transform child = generatedRoot.GetChild(i);
-
             MeshFilter filter = child.GetComponent<MeshFilter>();
 
             if (filter != null && filter.sharedMesh != null)
@@ -62,45 +77,17 @@ public class BlindSpotShapeGenerator : MonoBehaviour
             DestroyImmediate(child.gameObject);
         }
 
-        
-
-        // 1. ÖN KÖR NOKTA (Dikdörtgen)
-        BolgeYarat("KorNokta_On", BlindSpotType.Front, new Vector2[]
-        {
-            new Vector2(-kamyonYariGenislik, kabinOnZ),
-            new Vector2( kamyonYariGenislik, kabinOnZ),
-            new Vector2( kamyonYariGenislik, kabinOnZ + onKorNoktaUzunluk),
-            new Vector2(-kamyonYariGenislik, kabinOnZ + onKorNoktaUzunluk)
-        });
-
-        // 2. ARKA KÖR NOKTA (Dikdörtgen)
-        BolgeYarat("KorNokta_Arka", BlindSpotType.Rear, new Vector2[]
-        {
-            new Vector2(-kamyonYariGenislik, kasaArkaZ - arkaKorNoktaUzunluk),
-            new Vector2( kamyonYariGenislik, kasaArkaZ - arkaKorNoktaUzunluk),
-            new Vector2( kamyonYariGenislik, kasaArkaZ),
-            new Vector2(-kamyonYariGenislik, kasaArkaZ)
-        });
-
-        // 3. SOL KÖR NOKTA (Sürücü Tarafý - Dar Üçgen)
-        BolgeYarat("KorNokta_Sol", BlindSpotType.Left, new Vector2[]
-        {
-            new Vector2(-kamyonYariGenislik, aynaZ),
-            new Vector2(-kamyonYariGenislik, solArkaZ),
-            new Vector2(-kamyonYariGenislik - solDisGenislik, solArkaZ + 0.6f)
-        });
-
-        // 4. SAÐ KÖR NOKTA (Yolcu Tarafý - Geniþ ve Uzun Üçgen)
-        BolgeYarat("KorNokta_Sag", BlindSpotType.Right, new Vector2[]
-        {
-            new Vector2(kamyonYariGenislik, kabinOnZ - 0.3f),
-            new Vector2(kamyonYariGenislik + sagDisGenislik, sagArkaZ),
-            new Vector2(kamyonYariGenislik, sagArkaZ + 1.2f)
-        });
+        BolgeYarat("KorNokta_On", BlindSpotType.Front, onNoktalar);
+        BolgeYarat("KorNokta_Arka", BlindSpotType.Rear, arkaNoktalar);
+        BolgeYarat("KorNokta_Sol", BlindSpotType.Left, solNoktalar);
+        BolgeYarat("KorNokta_Sag", BlindSpotType.Right, sagNoktalar);
     }
 
-    private void BolgeYarat(string ad, BlindSpotType tip,Vector2[] tabanNoktalari)
+    private void BolgeYarat(string ad, BlindSpotType tip, Vector2[] tabanNoktalari)
     {
+        if (tabanNoktalari == null || tabanNoktalari.Length < 3)
+            return;
+
         GameObject obj = new GameObject(ad);
         obj.transform.SetParent(generatedRoot, false);
 
@@ -115,16 +102,13 @@ public class BlindSpotShapeGenerator : MonoBehaviour
         if (korNoktaMateryali != null)
             mr.sharedMaterial = korNoktaMateryali;
 
-        
         mc.sharedMesh = mesh;
         mc.convex = true;
         mc.isTrigger = true;
 
-       
-        if (System.Type.GetType("BlindSpotZone") != null)
-        {
-            obj.AddComponent(System.Type.GetType("BlindSpotZone"));
-        }
+        int blindSpotLayer = LayerMask.NameToLayer("BlindSpot");
+        if (blindSpotLayer != -1)
+            obj.layer = blindSpotLayer;
 
         BlindSpotZone zone = obj.AddComponent<BlindSpotZone>();
         zone.zoneType = tip;
@@ -141,7 +125,6 @@ public class BlindSpotShapeGenerator : MonoBehaviour
             vertices[i + n] = new Vector3(pts[i].x, ustY, pts[i].y);
         }
 
-        
         float alan = 0f;
         for (int i = 0; i < n; i++)
         {
@@ -153,7 +136,6 @@ public class BlindSpotShapeGenerator : MonoBehaviour
 
         var tris = new System.Collections.Generic.List<int>();
 
-        
         for (int i = 1; i < n - 1; i++)
         {
             if (saatYonu)
@@ -168,7 +150,6 @@ public class BlindSpotShapeGenerator : MonoBehaviour
             }
         }
 
-        
         for (int i = 0; i < n; i++)
         {
             int next = (i + 1) % n;
@@ -195,4 +176,3 @@ public class BlindSpotShapeGenerator : MonoBehaviour
         return m;
     }
 }
-

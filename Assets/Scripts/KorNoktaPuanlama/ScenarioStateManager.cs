@@ -51,6 +51,16 @@ public class ScenarioStateManager : MonoBehaviour
     void Update()
     {
 
+        // Gerçeðe yakýn kamyon ana aynasý ayarlarý (arka þeridi gösterir, yan dibi göstermez)
+        if (KorNokta.AynaReplay.MirrorManager.Instance != null)
+        {
+            var mirror = KorNokta.AynaReplay.MirrorManager.Instance;
+            mirror.rightFov = 35f;      // Sað ayna (hafif dýþbükey, arka sað þeridi rahat görür)
+            mirror.leftFov = 32f;       // Sol ayna (arka sol þerit ve kasa hizasý)
+            mirror.outwardAngle = 2.5f; 
+            mirror.downAngle = 2.5f;   
+        }
+
         if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
         {
             SetTrainingMode(!isTrainingMode);
