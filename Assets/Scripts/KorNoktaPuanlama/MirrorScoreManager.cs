@@ -6,8 +6,8 @@ public class MirrorScoreManager : MonoBehaviour
     public BehaviorScoreManager behaviorScoreManager;
 
     [Header("Kontrol Puanları ve Süresi")]
-    public int checkPoints = 8;      // Her düzenli ayna veya omuz kontrolü +8 puan
-    public float checkCooldown = 4f; // Aynı yöne tekrar bakış için bekleme süresi (sn)
+    public int checkPoints = 10;      // Her düzenli ayna veya omuz kontrolü +10 puan
+    public float checkCooldown = 2f; // Aynı yöne tekrar bakış için bekleme süresi (sn)
 
     [Header("Kontrol Durumları (Sadece Okuma)")]
     public bool leftChecked;

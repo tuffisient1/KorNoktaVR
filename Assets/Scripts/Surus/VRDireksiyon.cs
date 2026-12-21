@@ -72,7 +72,6 @@ namespace KorNokta.Surus
             renk = new MaterialPropertyBlock();
         }
 
-        // Eski dolu tutma kutusunun yerine yalnızca çember / gidon uçları
         void TutmaYerleriniKur()
         {
             foreach (var c in GetComponents<Collider>()) c.enabled = false;
@@ -83,18 +82,20 @@ namespace KorNokta.Surus
             if (Gidon)
             {
                 float orta = EtkinYaricap, boy = gidonTutmaAraligi.y - gidonTutmaAraligi.x;
+                float r = Mathf.Max(0.045f, kavramaMesafesi);
                 foreach (float yan in new[] { -1f, 1f })
-                    yeni.Add(Kapsul(new Vector3(yan * orta, 0f, 0f), Quaternion.Euler(0f, 0f, 90f), 0.045f, boy + 0.09f));
+                    yeni.Add(Kapsul(new Vector3(yan * orta, 0f, 0f), Quaternion.Euler(0f, 0f, 90f), r, boy + r * 2f));
             }
             else
             {
                 const int parca = 16;
-                float boy = 2f * Mathf.PI * simitYaricapi / parca + 0.08f;
+                float r = Mathf.Max(0.04f, kavramaMesafesi);
+                float boy = 2f * Mathf.PI * simitYaricapi / parca + r * 2f;
                 for (int i = 0; i < parca; i++)
                 {
                     float a = 360f * i / parca;
                     var donus = Quaternion.Euler(0f, 0f, a);
-                    yeni.Add(Kapsul(donus * new Vector3(simitYaricapi, 0f, 0f), donus, 0.04f, boy));
+                    yeni.Add(Kapsul(donus * new Vector3(simitYaricapi, 0f, 0f), donus, r, boy));
                 }
             }
 
@@ -268,5 +269,41 @@ namespace KorNokta.Surus
             var y = transform.InverseTransformPoint(dunya);
             return new Vector2(y.x, y.y);
         }
+#if UNITY_EDITOR
+        void OnDrawGizmosSelected()
+        {
+            float r = Gidon ? Mathf.Max(0.045f, kavramaMesafesi) : Mathf.Max(0.04f, kavramaMesafesi);
+            Gizmos.matrix = (Application.isPlaying && tutmaKoku != null)
+                ? tutmaKoku.localToWorldMatrix
+                : transform.localToWorldMatrix;
+
+            // Yeşil: kavranabilir alan
+            Gizmos.color = new Color(0.15f, 0.9f, 0.35f, 0.8f);
+            if (Gidon)
+            {
+                float orta = EtkinYaricap;
+                float yariBoy = (gidonTutmaAraligi.y - gidonTutmaAraligi.x) * 0.5f;
+                foreach (float yan in new[] { -1f, 1f })
+                {
+                    Gizmos.DrawWireSphere(new Vector3(yan * orta - yariBoy, 0f, 0f), r);
+                    Gizmos.DrawWireSphere(new Vector3(yan * orta, 0f, 0f), r);
+                    Gizmos.DrawWireSphere(new Vector3(yan * orta + yariBoy, 0f, 0f), r);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < 16; i++)
+                {
+                    float a = (360f * i / 16f) * Mathf.Deg2Rad;
+                    Gizmos.DrawWireSphere(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * simitYaricapi, r);
+                }
+            }
+
+            // Kırmızı: merkezdeki tutulamayan bölge (enAzUzaklik)
+            Gizmos.color = new Color(1f, 0.25f, 0.25f, 0.8f);
+            Gizmos.DrawWireSphere(Vector3.zero, enAzUzaklik);
+        }
+#endif
     }
+
 }

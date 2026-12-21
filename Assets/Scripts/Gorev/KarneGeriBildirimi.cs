@@ -44,20 +44,30 @@ namespace KorNokta.Gorev
                 int hizCezasi = Mathf.Min(ihlal * p.speedPenaltyPoints, 100 - puan);
                 if (hizCezasi > 0)
                     satirlar.Add(Satir($"Hız sınırı {ihlal} kez aşıldı (sınır {sinir:0} km/s)", hizCezasi));
-
-                // sürüş 60 puanla başlar, kalanı ayna / omuz kontrolüyle kazanılır
-                int eksik = 100 - puan - hizCezasi;
-                var k = menu.scenarioManager != null ? menu.scenarioManager.mirrorScoreManager : null;
-                if (eksik > 0 && k != null)
-                    satirlar.Add(Satir($"{(kamyon ? "Ayna" : "Omuz")} kontrolü eksik ({k.leftCheckCount + k.rightCheckCount} kez yapıldı, her biri +{k.checkPoints})", eksik));
             }
 
             if (menu.txtDurum != null) menu.txtDurum.color = gecti ? OyunPaneli.Yesil : (Color)new Color32(185, 28, 28, 255);
             menu.txtPuan.text = $"{puan} / 100  <size=70%>(geçme notu {p.passingScoreThreshold})</size>";
             menu.txtDetay.text = $"{menu.ModAdi(menu.seciliMod)}  |  {menu.SenaryoAdi(menu.seciliSenaryo)}";
-            liste.text = satirlar.Count > 0
+
+            string altMetin = satirlar.Count > 0
                 ? "<b>PUAN KIRILAN YERLER</b>\n" + string.Join("\n", satirlar)
                 : "<b>Hiç puan kırılmadı.</b>";
+
+            if (!kazaVar)
+            {
+                var k = menu.scenarioManager != null ? menu.scenarioManager.mirrorScoreManager : null;
+                if (k != null)
+                {
+                    int yapilan = k.leftCheckCount + k.rightCheckCount;
+                    int maxKontrolPuani = Mathf.Max(0, 100 - p.startingScore);
+                    int kazanilan = Mathf.Min(yapilan * k.checkPoints, maxKontrolPuani);
+                    string tur = kamyon ? "Ayna" : "Omuz";
+                    altMetin += $"\n{tur} kontrolü ({yapilan} kez — Sol: {k.leftCheckCount}, Sağ: {k.rightCheckCount}):  <b><color=#15803D>+{kazanilan} puan</color></b>";
+                }
+            }
+
+            liste.text = altMetin;
         }
 
         static string Satir(string neden, int puan) => $"{neden}:  <b><color=#B91C1C>-{puan} puan</color></b>";
