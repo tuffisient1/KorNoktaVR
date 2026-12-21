@@ -1,8 +1,13 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using KorNokta.Surus;
 
+/// <summary>
+/// VR uyumlu World Space eğitim yönlendirme paneli.
+/// Eğitim modunda senaryo başlangıç mesajlarını ve tetikleyicilerden gelen uyarıları gösterir, sınav modunda susar.
+/// </summary>
 namespace KorNokta.UI
 {
     public enum EgitimMesajTipi
@@ -12,11 +17,22 @@ namespace KorNokta.UI
         Kritik
     }
 
-    /// <summary>
-    /// VR uyumlu World Space eğitim yönlendirme paneli.
-    /// Eğitim modunda tetikleyicilerden gelen kısa uyarıları gösterir, sınav modunda otomatik susar.
-    /// Bu scripti Canvas'ın kendisi yerine ayrı bir yönetici objesine (ör. Egitim_Paneli_Yoneticisi) ekleyin.
-    /// </summary>
+    [Serializable]
+    public class SenaryoBaslangicMesaji
+    {
+        [Tooltip("SenaryoYoneticisi'nden çağırırken kullanılacak ad (ör. YagmurluHava, Dooring, Daralma)")]
+        public string senaryoAnahtari;
+        [Tooltip("Opsiyonel: İlgili sahne grubu (ör. Grup_YagmurluHava). Doluysa SenaryoYoneticisi'ne dokunmadan otomatik algılanır.")]
+        public GameObject senaryoGrubu;
+        public string baslik = "EĞİTİM İPUCU";
+        [TextArea(2, 3)]
+        public string kamyonMesaji;
+        [TextArea(2, 3)]
+        public string bisikletMesaji;
+        public EgitimMesajTipi mesajTipi = EgitimMesajTipi.Bilgi;
+        public float sure = 5f;
+    }
+
     public class EgitimYonlendirmePaneli : MonoBehaviour
     {
         public static EgitimYonlendirmePaneli Ornek { get; private set; }
@@ -56,10 +72,27 @@ namespace KorNokta.UI
         public Color dikkatRengi = new Color(1f, 0.72f, 0.15f, 1f);
         public Color kritikRengi = new Color(1f, 0.35f, 0.3f, 1f);
 
+        [Header("Otomatik Başlangıç Mesajları")]
+        public bool baslangicMesajlariAktif = true;
+        [Tooltip("Açıkken, 'Senaryo Grubu' atanmış aktif grubu otomatik algılar")]
+        public bool otomatikGrupAlgila = true;
+        [Tooltip("Senaryo veya rol açıldıktan kaç saniye sonra mesaj görünsün?")]
+        public float baslangicGecikmesi = 0.35f;
+        public SenaryoBaslangicMesaji[] baslangicMesajlari;
+
         private float kalanSure = 0f;
         private float hedefAlpha = 0f;
         private bool aboneOldu = false;
+
         private Rol sonRol;
+        private bool rolIlklendirildi = false;
+        private bool oncekiUygun = false;
+
+        private int aktifBaslangicIndeksi = -1;
+        private int sonAlgilananGrup = -1;
+        private bool baslangicGosterildi = false;
+        private bool gecisBekliyor = false;
+        private float baslangicSayaci = 0f;
 
         private void Awake()
         {
@@ -78,7 +111,10 @@ namespace KorNokta.UI
             ReferanslariBul();
             AboneOl();
             if (rolYoneticisi != null)
+            {
                 sonRol = rolYoneticisi.AktifRol;
+                rolIlklendirildi = true;
+            }
         }
 
         private void OnEnable()
@@ -90,7 +126,7 @@ namespace KorNokta.UI
         {
             if (aboneOldu && rolYoneticisi != null)
             {
-                rolYoneticisi.SenaryoSifirlandi -= HemenGizle;
+                rolYoneticisi.SenaryoSifirlandi -= SifirlamadaGizle;
                 aboneOldu = false;
             }
         }
@@ -104,20 +140,82 @@ namespace KorNokta.UI
         {
             ReferanslariBul();
 
+            bool uygun = AktifGosterimeUygunMu();
+            bool menudeVeyaBitti = stateManager != null &&
+                (stateManager.currentState == SimulationState.MainMenu ||
+                 stateManager.currentState == SimulationState.ScenarioCompleted);
+
             // Sınav moduna, ana menüye veya senaryo sonuna geçildiyse anında kapat
-            if (!AktifGosterimeUygunMu())
+            if (!uygun)
             {
+                gecisBekliyor = false;
+                if (oncekiUygun && menudeVeyaBitti)
+                {
+                    aktifBaslangicIndeksi = -1;
+                    sonAlgilananGrup = -1;
+                    baslangicGosterildi = false;
+                }
+                oncekiUygun = false;
+
                 if (hedefAlpha > 0f || (panelGrubu != null && panelGrubu.alpha > 0.001f))
                     HemenGizle();
                 return;
             }
+            oncekiUygun = true;
 
-            // Rol değiştiyse eski rolün mesajını temizle
-            if (rolYoneticisi != null && rolYoneticisi.AktifRol != sonRol)
+            // Rol değiştiyse eski mesajı kapat ve yeni rolün başlangıç mesajını yeniden hazırla
+            if (rolYoneticisi != null)
             {
-                sonRol = rolYoneticisi.AktifRol;
-                HemenGizle();
-                return;
+                if (!rolIlklendirildi)
+                {
+                    sonRol = rolYoneticisi.AktifRol;
+                    rolIlklendirildi = true;
+                }
+                else if (rolYoneticisi.AktifRol != sonRol)
+                {
+                    sonRol = rolYoneticisi.AktifRol;
+                    HemenGizle();
+                    baslangicGosterildi = false;
+                    gecisBekliyor = false;
+                    return;
+                }
+            }
+
+            // Otomatik başlangıç mesajı yönetimi
+            if (baslangicMesajlariAktif)
+            {
+                if (otomatikGrupAlgila)
+                {
+                    int yeniGrup = AktifGrupIndeksiniBul();
+                    if (yeniGrup != sonAlgilananGrup)
+                    {
+                        sonAlgilananGrup = yeniGrup;
+                        if (yeniGrup != -1 && yeniGrup != aktifBaslangicIndeksi)
+                        {
+                            aktifBaslangicIndeksi = yeniGrup;
+                            baslangicGosterildi = false;
+                            gecisBekliyor = false;
+                            HemenGizle();
+                        }
+                    }
+                }
+
+                if (aktifBaslangicIndeksi != -1 && !baslangicGosterildi && !gecisBekliyor)
+                {
+                    gecisBekliyor = true;
+                    baslangicSayaci = Mathf.Max(0f, baslangicGecikmesi);
+                }
+
+                if (gecisBekliyor)
+                {
+                    baslangicSayaci -= Time.deltaTime;
+                    if (baslangicSayaci <= 0f)
+                    {
+                        gecisBekliyor = false;
+                        baslangicGosterildi = true;
+                        BaslangicKaydiniGoster(aktifBaslangicIndeksi);
+                    }
+                }
             }
 
             // Görünme süresi geri sayımı
@@ -149,12 +247,48 @@ namespace KorNokta.UI
         }
 
         /// <summary>
+        /// SenaryoYoneticisi.SenaryoyuUygula içinden çağırarak başlangıç mesajını tetikler.
+        /// Örnek: EgitimYonlendirmePaneli.Ornek?.BaslangicMesajiGoster("YagmurluHava");
+        /// </summary>
+        public void BaslangicMesajiGoster(string senaryoAnahtari)
+        {
+            if (!baslangicMesajlariAktif || baslangicMesajlari == null || string.IsNullOrWhiteSpace(senaryoAnahtari))
+                return;
+
+            int bulunan = -1;
+            for (int i = 0; i < baslangicMesajlari.Length; i++)
+            {
+                var kayit = baslangicMesajlari[i];
+                if (kayit != null && string.Equals(kayit.senaryoAnahtari?.Trim(), senaryoAnahtari.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    bulunan = i;
+                    break;
+                }
+            }
+
+            if (bulunan == -1)
+            {
+                Debug.LogWarning($"[EgitimPaneli] '{senaryoAnahtari}' anahtarıyla başlangıç mesajı bulunamadı.");
+                return;
+            }
+
+            aktifBaslangicIndeksi = bulunan;
+            sonAlgilananGrup = AktifGrupIndeksiniBul();
+            baslangicGosterildi = false;
+            gecisBekliyor = false;
+            HemenGizle();
+        }
+
+        /// <summary>
         /// Eğitim modundaysa panelde mesaj gösterir. Gösterildiyse true döner.
         /// </summary>
         public bool MesajGoster(string baslik, string mesaj, float sure = 4f, EgitimMesajTipi tip = EgitimMesajTipi.Bilgi)
         {
             ReferanslariBul();
             if (!AktifGosterimeUygunMu()) return false;
+
+            // Yol tetikleyicisi araya girerse bekleyen başlangıç mesajı üzerine yazmasın
+            gecisBekliyor = false;
 
             bool yeniAciliyor = hedefAlpha <= 0.01f;
             Color renk = TipRengi(tip);
@@ -177,7 +311,6 @@ namespace KorNokta.UI
             if (panelKoku != null && !panelKoku.gameObject.activeSelf)
                 panelKoku.gameObject.SetActive(true);
 
-            // Kapalıyken açılıyorsa eski konumdan kayarak gelmesin, doğrudan yerine otursun
             if (yeniAciliyor)
                 KonumuGuncelle(hemenYerlestir: true);
 
@@ -208,9 +341,44 @@ namespace KorNokta.UI
                 panelKoku.gameObject.SetActive(false);
         }
 
+        private void SifirlamadaGizle()
+        {
+            HemenGizle();
+            baslangicGosterildi = false;
+            gecisBekliyor = false;
+        }
+
+        private void BaslangicKaydiniGoster(int indeks)
+        {
+            if (baslangicMesajlari == null || indeks < 0 || indeks >= baslangicMesajlari.Length)
+                return;
+
+            var kayit = baslangicMesajlari[indeks];
+            if (kayit == null) return;
+
+            bool kamyonMu = rolYoneticisi == null || rolYoneticisi.AktifRol == Rol.KamyonSoforu;
+            string secilenMesaj = kamyonMu ? kayit.kamyonMesaji : kayit.bisikletMesaji;
+
+            if (string.IsNullOrWhiteSpace(secilenMesaj))
+                return;
+
+            MesajGoster(kayit.baslik, secilenMesaj, kayit.sure, kayit.mesajTipi);
+        }
+
+        private int AktifGrupIndeksiniBul()
+        {
+            if (baslangicMesajlari == null) return -1;
+            for (int i = 0; i < baslangicMesajlari.Length; i++)
+            {
+                var kayit = baslangicMesajlari[i];
+                if (kayit != null && kayit.senaryoGrubu != null && kayit.senaryoGrubu.activeInHierarchy)
+                    return i;
+            }
+            return -1;
+        }
+
         private void KonumuGuncelle(bool hemenYerlestir)
         {
-            // 1) Öncelik: Araç içi sabit anchor (titreme olmaması için doğrudan kopyalanır)
             Transform sabitNokta = null;
             if (rolYoneticisi != null)
             {
@@ -225,7 +393,6 @@ namespace KorNokta.UI
                 return;
             }
 
-            // 2) Yedek: Kamerayı yalnızca yatay eksende takip et
             Camera cam = Camera.main;
             if (cam == null) return;
 
@@ -271,7 +438,7 @@ namespace KorNokta.UI
         private void AboneOl()
         {
             if (aboneOldu || rolYoneticisi == null) return;
-            rolYoneticisi.SenaryoSifirlandi += HemenGizle;
+            rolYoneticisi.SenaryoSifirlandi += SifirlamadaGizle;
             aboneOldu = true;
         }
 

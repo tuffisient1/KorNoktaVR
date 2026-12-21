@@ -25457,7 +25457,7 @@ Transform:
   m_GameObject: {fileID: 146064097}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.549, y: 2.164, z: 3.248}
+  m_LocalPosition: {x: -0.549, y: 2.238, z: 3.248}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -30244,6 +30244,10 @@ MonoBehaviour:
   ters: 0
   arac: {fileID: 1395885266}
   yolTitresimi: 1
+  simitYaricapi: 0.24
+  gidonTutmaAraligi: {x: 0.2, y: 0.38}
+  kavramaMesafesi: 0.13
+  enAzUzaklik: 0.15
 --- !u!114 &169957831
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52907,6 +52911,12 @@ MonoBehaviour:
   otoDurmaMesafesiCarpani: 1.4
   yagmurKamyonHizSiniri: 22
   yagmurBisikletHizSiniri: 15
+  geceGokyuzuCarpani: 0.15
+  geceGokyuzuTonu: {r: 0.32, g: 0.42, b: 0.68, a: 1}
+  geceIsikCarpani: 0.05
+  geceIsikRengi: {r: 0.55, g: 0.66, b: 1, a: 1}
+  geceSisRengi: {r: 0.015, g: 0.02, b: 0.035, a: 1}
+  geceSisYogunlugu: 0.007
 --- !u!4 &281467516
 Transform:
   m_ObjectHideFlags: 0
@@ -86320,6 +86330,8 @@ MonoBehaviour:
   leftChecked: 0
   rightChecked: 0
   totalScore: 0
+  leftCheckCount: 0
+  rightCheckCount: 0
 --- !u!114 &458173991
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -107204,10 +107216,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1193286102}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 0, y: 0.5}
+  m_AnchoredPosition: {x: 324, y: -23}
+  m_SizeDelta: {x: 584, y: 86}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &580409908
 GameObject:
@@ -179647,6 +179659,10 @@ MonoBehaviour:
   ters: 0
   arac: {fileID: 2025856575}
   yolTitresimi: 1
+  simitYaricapi: 0.24
+  gidonTutmaAraligi: {x: 0.2, y: 0.38}
+  kavramaMesafesi: 0.13
+  enAzUzaklik: 0.15
 --- !u!114 &951292153
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -200534,7 +200550,7 @@ Transform:
   m_GameObject: {fileID: 1038487599}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 156.74, y: 0.248, z: 2.59}
+  m_LocalPosition: {x: 167.04, y: 0.248, z: 2.59}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -217669,6 +217685,8 @@ MonoBehaviour:
   seciliMod: 1
   seciliSenaryo: 0
   seciliRol: 0
+  gorevYoneticisi: {fileID: 0}
+  duraklatmaMenusu: {fileID: 0}
 --- !u!114 &1129910774
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -230576,7 +230594,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 391.9517, y: 291.3}
-  m_SizeDelta: {x: 520, y: 150}
+  m_SizeDelta: {x: 640, y: 160}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1193618778
 GameObject:
@@ -289098,7 +289116,7 @@ Transform:
   m_GameObject: {fileID: 1509861191}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 142.39, y: 0.248, z: -0.98}
+  m_LocalPosition: {x: 155.17, y: 0.248, z: -0.98}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -315015,7 +315033,7 @@ Transform:
   m_GameObject: {fileID: 1631929996}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.015, y: 1.131, z: 0.605}
+  m_LocalPosition: {x: -0.015, y: 1.211, z: 0.605}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -330217,7 +330235,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -330255,11 +330273,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1193286102}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.5}
-  m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 260, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 12, y: 0}
+  m_Pivot: {x: 0, y: 0.5}
 --- !u!1 &1719840081
 GameObject:
   m_ObjectHideFlags: 0
@@ -340471,7 +340489,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1772973517
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -386966,6 +386984,7 @@ MonoBehaviour:
   direksiyonSimidi: {fileID: 708961959}
   simitMaxAci: 270
   geriIkazi: 1
+  geriIkazSesi: 0.15
 --- !u!65 &2025856576
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -390411,6 +390430,42 @@ MonoBehaviour:
   bilgiRengi: {r: 0.25, g: 0.72, b: 1, a: 1}
   dikkatRengi: {r: 1, g: 0.72, b: 0.15, a: 1}
   kritikRengi: {r: 1, g: 0.35, b: 0.3, a: 1}
+  baslangicMesajlariAktif: 1
+  otomatikGrupAlgila: 1
+  baslangicGecikmesi: 0.35
+  baslangicMesajlari:
+  - senaryoAnahtari: Yagmurlu Hava
+    senaryoGrubu: {fileID: 90941615}
+    baslik: 
+    kamyonMesaji: "Fren mesafesi uzad\u0131, yava\u015F ilerle, aynalar\u0131 s\u0131k
+      kontrol et. Sa\u011Fa d\xF6n."
+    bisikletMesaji: Zemin kaygan; ani fren yapma ve mesafeni koru.
+    mesajTipi: 1
+    sure: 5
+  - senaryoAnahtari: "Kap\u0131 Ac\u0131lmas\u0131"
+    senaryoGrubu: {fileID: 2084355692}
+    baslik: 
+    kamyonMesaji: 
+    bisikletMesaji: "Park ara\xE7lar\u0131na dikkat et, kap\u0131 a\xE7\u0131labilir."
+    mesajTipi: 1
+    sure: 5
+  - senaryoAnahtari: Daralma
+    senaryoGrubu: {fileID: 146091432}
+    baslik: 
+    kamyonMesaji: "\u0130leride yol daral\u0131yor, h\u0131z\u0131n\u0131 azalt\u0131p
+      aynay\u0131 kontrol et."
+    bisikletMesaji: "\u0130leride engel var, omuz kontrol\xFC yap\u0131p sola ge\xE7."
+    mesajTipi: 0
+    sure: 5
+  - senaryoAnahtari: KamyonSagaDonus
+    senaryoGrubu: {fileID: 0}
+    baslik: 
+    kamyonMesaji: "Sa\u011Fa d\xF6n\xFC\u015Fte sinyal ver; sa\u011F aynay\u0131
+      ve k\xF6r noktay\u0131 kontrol et."
+    bisikletMesaji: "Kamyonun sa\u011F\u0131ndaki k\xF6r noktada kalma; yava\u015Fla
+      ve bekle."
+    mesajTipi: 0
+    sure: 5
 --- !u!4 &2041029104
 Transform:
   m_ObjectHideFlags: 0
@@ -395707,10 +395762,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1193286102}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2067353499
 MonoBehaviour:
@@ -395725,8 +395780,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.047058824, g: 0.0627451, b: 0.09411765, a: 0.8235294}
-  m_RaycastTarget: 1
+  m_Color: {r: 0.047058824, g: 0.0627451, b: 0.09411765, a: 0.84313726}
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:

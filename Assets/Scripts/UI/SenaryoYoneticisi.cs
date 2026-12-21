@@ -311,6 +311,12 @@ namespace KorNokta.UI
             }
 
             Debug.Log($"[SENARYO] Uygulandı -> {senaryo} | Rol: {rol}");
+
+            EgitimYonlendirmePaneli egitimPaneli = EgitimYonlendirmePaneli.Ornek != null
+                ? EgitimYonlendirmePaneli.Ornek
+                : FindFirstObjectByType<EgitimYonlendirmePaneli>();
+            if (egitimPaneli != null)
+                egitimPaneli.BaslangicMesajiGoster(senaryo.ToString());
         }
 
         public void VarsayilanaDon()
@@ -320,6 +326,8 @@ namespace KorNokta.UI
             AktifSenaryo = SenaryoTuru.KamyonSagaDonus;
             EfektleriTemizle(true, true, true, true, true);
             GruplariAyarla(null);
+            if (EgitimYonlendirmePaneli.Ornek != null)
+                EgitimYonlendirmePaneli.Ornek.HemenGizle();
         }
 
         private void SenaryoObjeleriniSifirla()
